@@ -1,0 +1,200 @@
+package me.speedrunnerhunter;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.*;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.CompassMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.*;
+
+public final class GameManager {
+    public enum State { IDLE, WAITING, COUNTDOWN, RUNNING }
+    private final Main plugin;
+    private final NamespacedKey compassKey;
+    private final Map<UUID, Role> roles = new HashMap<>();
+    private State state = State.IDLE;
+    private Location spawn;
+    private UUID runner, hunter;
+    private long startedAt;
+    private BukkitTask compassTask, scoreboardTask, countdownTask;
+    private BossBar bossBar;
+    private int countdown;
+
+    public enum Role { RUNNER, HUNTER }
+    public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
+    public State getState() { return state; }
+    public UUID getRunner() { return runner; }
+    public UUID getHunter() { return hunter; }
+    public boolean isParticipant(UUID id) { return roles.containsKey(id); }
+    public Role getRole(UUID id) { return roles.get(id); }
+    public boolean isRunner(UUID id) { return id != null && id.equals(runner); }
+    public boolean isHunter(UUID id) { return id != null && id.equals(hunter); }
+    public boolean isTracker(ItemStack item) { return item != null && item.getType() == Material.COMPASS && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(compassKey, PersistentDataType.BYTE); }
+
+    public boolean create(Player creator) {
+        if (state != State.IDLE) return false;
+        state = State.WAITING; spawn = creator.getLocation().clone();
+        creator.sendMessage(msg("Match created. Set spawn with /svh setspawn, then both players use /svh join."));
+        return true;
+    }
+    public boolean join(Player player) {
+        if (state != State.WAITING) return false;
+        if (roles.containsKey(player.getUniqueId())) return true;
+        if (roles.size() >= 2) return false;
+        roles.put(player.getUniqueId(), null);
+        player.sendMessage(msg("Joined the match. Waiting for the other player."));
+        Bukkit.broadcast(msg(player.getName() + " joined the Speedrunner vs Hunter match (" + roles.size() + "/2)."));
+        return true;
+    }
+    public void leave(Player player) {
+        UUID id = player.getUniqueId();
+        if (!roles.containsKey(id)) return;
+        if (state == State.RUNNING) {
+            if (isRunner(id)) finish(false, "Speedrunner left the server. Hunter wins!");
+            else if (isHunter(id)) finish(true, "Hunter left the server. Speedrunner wins!");
+        } else {
+            roles.remove(id);
+            player.sendMessage(msg("You left the match."));
+            if (roles.isEmpty()) state = State.IDLE;
+        }
+    }
+    public void setSpawn(Player player) {
+        if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("You cannot change spawn during a match.")); return; }
+        spawn = player.getLocation().clone(); player.sendMessage(msg("Match spawn saved."));
+    }
+    public boolean assign(Player player, Role role) {
+        if (state != State.WAITING || !roles.containsKey(player.getUniqueId())) return false;
+        UUID id = player.getUniqueId();
+        if (role == Role.RUNNER) {
+            if (hunter != null && hunter.equals(id)) hunter = null;
+            if (runner != null && !runner.equals(id)) roles.put(runner, null);
+            runner = id;
+        } else {
+            if (runner != null && runner.equals(id)) runner = null;
+            if (hunter != null && !hunter.equals(id)) roles.put(hunter, null);
+            hunter = id;
+        }
+        roles.put(id, role);
+        player.sendMessage(msg("Your role: " + role.name()));
+        return true;
+    }
+    public boolean randomRoles() {
+        if (state != State.WAITING || roles.size() != 2) return false;
+        List<UUID> ids = new ArrayList<>(roles.keySet()); Collections.shuffle(ids);
+        runner = ids.get(0); hunter = ids.get(1);
+        roles.put(runner, Role.RUNNER); roles.put(hunter, Role.HUNTER);
+        Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
+        if (r != null) r.sendMessage(msg("You are the SPEEDRUNNER!"));
+        if (h != null) h.sendMessage(msg("You are the HUNTER!"));
+        return true;
+    }
+    public boolean start(Player sender) {
+        if (state != State.WAITING || roles.size() != 2 || runner == null || hunter == null || spawn == null) return false;
+        Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
+        if (r == null || h == null) return false;
+        state = State.COUNTDOWN;
+        r.teleport(spawn); h.teleport(spawn);
+        r.setWalkSpeed(0f); h.setWalkSpeed(0f);
+        countdown = plugin.getConfig().getInt("countdown-seconds", 10);
+        broadcast("Match starts in " + countdown + " seconds!");
+        countdownTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (countdown <= 0) {
+                countdownTask.cancel(); countdownTask = null;
+                r.setWalkSpeed(0.2f); h.setWalkSpeed(0.2f);
+                begin(); return;
+            }
+            for (Player p : List.of(r, h)) p.sendTitle("§c" + countdown, "§fGet ready!", 0, 20, 0);
+            countdown--;
+        }, 0L, 20L);
+        return true;
+    }
+    private void begin() {
+        state = State.RUNNING; startedAt = System.currentTimeMillis();
+        Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
+        if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
+        giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName());
+        r.sendTitle("§aRUN!", "§fKill the Ender Dragon", 5, 40, 10);
+        h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
+        bossBar = Bukkit.createBossBar("§cSPEEDRUNNER VS HUNTER", BarColor.RED, BarStyle.SOLID);
+        bossBar.setProgress(1.0);
+        bossBar.addPlayer(r); bossBar.addPlayer(h);
+        compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
+        scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
+    }
+    private void updateCompass() {
+        if (state != State.RUNNING) return;
+        Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
+        if (r == null || h == null) return;
+        if (r.getWorld().equals(h.getWorld())) {
+            h.setCompassTarget(r.getLocation());
+            h.sendActionBar(Component.text("Tracker: " + (int) h.getLocation().distance(r.getLocation()) + " blocks", NamedTextColor.RED));
+        } else {
+            h.sendActionBar(Component.text("Runner is in: " + r.getWorld().getEnvironment().name(), NamedTextColor.YELLOW));
+        }
+        if (!hasTracker(h)) giveTracker(h);
+    }
+    private boolean hasTracker(Player p) { for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
+    public void giveTracker(Player p) {
+        ItemStack compass = new ItemStack(Material.COMPASS);
+        CompassMeta meta = (CompassMeta) compass.getItemMeta();
+        meta.displayName(Component.text("Hunter Tracker", NamedTextColor.RED));
+        meta.lore(List.of(Component.text("Always points to the Speedrunner", NamedTextColor.GRAY)));
+        meta.getPersistentDataContainer().set(compassKey, PersistentDataType.BYTE, (byte) 1);
+        compass.setItemMeta(meta);
+        if (!hasTracker(p)) p.getInventory().addItem(compass);
+    }
+    private void updateScoreboards() {
+        if (state != State.RUNNING) return;
+        long seconds = (System.currentTimeMillis() - startedAt) / 1000;
+        String time = String.format("%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
+        for (UUID id : List.of(runner, hunter)) {
+            Player p = Bukkit.getPlayer(id); if (p == null) continue;
+            ScoreboardManager manager = Bukkit.getScoreboardManager();
+            Scoreboard board = manager.getNewScoreboard();
+            Objective obj = board.registerNewObjective("svh", "dummy", Component.text("SPEEDRUNNER VS HUNTER", NamedTextColor.RED));
+            obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+            String role = isRunner(id) ? "RUNNER" : "HUNTER";
+            String[] lines = {"§7----------------", "§fRole: §c" + role, "§fRunner: §a" + nameOf(runner), "§fHunter: §c" + nameOf(hunter), "§fTime: §e" + time, "§7----------------"};
+            int score = lines.length; for (String line : lines) obj.getScore(line).setScore(score--);
+            p.setScoreboard(board);
+        }
+    }
+    private String nameOf(UUID id) { Player p = id == null ? null : Bukkit.getPlayer(id); return p == null ? "Offline" : p.getName(); }
+    public void runnerDied() { if (state == State.RUNNING) finish(false, "The Speedrunner died. Hunter wins!"); }
+    public void dragonKilled(Player killer) { if (state == State.RUNNING && isRunner(killer.getUniqueId())) finish(true, "The Speedrunner killed the Ender Dragon! Speedrunner wins!"); }
+    public void hunterRespawn(Player p) { if (state == State.RUNNING && isHunter(p.getUniqueId())) Bukkit.getScheduler().runTaskLater(plugin, () -> giveTracker(p), 2L); }
+    public void finish(boolean runnerWon, String message) {
+        if (state == State.IDLE) return;
+        state = State.IDLE;
+        if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel();
+        countdownTask = compassTask = scoreboardTask = null;
+        if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
+        broadcast(message);
+        for (UUID id : new HashSet<>(roles.keySet())) {
+            Player p = Bukkit.getPlayer(id); if (p != null) {
+                p.setWalkSpeed(0.2f); p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+                for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
+                    ItemStack item = p.getInventory().getItem(slot);
+                    if (isTracker(item)) p.getInventory().setItem(slot, null);
+                }
+                p.playSound(p.getLocation(), runnerWon && isRunner(id) || !runnerWon && isHunter(id) ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                p.sendTitle(runnerWon && isRunner(id) || !runnerWon && isHunter(id) ? "§aVICTORY!" : "§cDEFEAT!", "§fSpeedrunner vs Hunter", 10, 60, 10);
+            }
+        }
+        roles.clear(); runner = hunter = null; spawn = null;
+    }
+    public void shutdown() { if (state != State.IDLE) finish(false, "Server shutting down. Match cancelled."); }
+    public void broadcast(String text) { Bukkit.broadcast(msg(text)); }
+    private Component msg(String text) { String prefix = plugin.getConfig().getString("messages.prefix", "&8[&cSvH&8] &r"); return Component.text(ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', prefix + text))); }
+}

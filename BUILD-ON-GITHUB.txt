@@ -1,0 +1,10 @@
+HOW TO GET THE JAR
+
+This environment cannot download Paper API dependencies, so it cannot produce or verify the JAR locally.
+Use GitHub Actions to build it:
+1. Create a GitHub repository and upload the contents of this folder (including .github).
+2. Open the repository's Actions tab.
+3. Run the workflow named "Build plugin" (or wait for the push build).
+4. Open the completed workflow run and download the artifact named "SpeedrunnerVsHunter-1.0.0".
+5. Extract the artifact ZIP. It contains SpeedrunnerVsHunter-1.0.0.jar.
+6. Upload that JAR into the server's plugins folder, then restart the Paper server.

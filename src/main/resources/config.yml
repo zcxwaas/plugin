@@ -1,0 +1,5 @@
+countdown-seconds: 10
+compass-update-ticks: 10
+scoreboard-update-ticks: 20
+messages:
+  prefix: '&8[&cSvH&8] &r'
