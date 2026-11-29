@@ -161,9 +161,46 @@ public final class GameManager {
         compass.setItemMeta(meta);
         if (!hasTracker(p)) p.getInventory().addItem(compass);
     }
-    private void resetAdvancements(Player player) {\n        Iterator<Advancement> iterator = Bukkit.advancementIterator();\n        while (iterator.hasNext()) {\n            Advancement advancement = iterator.next();\n            var progress = player.getAdvancementProgress(advancement);\n            for (String criterion : new HashSet<>(progress.getAwardedCriteria())) progress.revokeCriteria(criterion);\n        }\n    }\n    public String goalDescription() {\n        return switch (goal) {\n            case DRAGON -> "Kill the Ender Dragon";\n            case WITHER -> "Kill the Wither";\n            case ELYTRA -> "Obtain Elytra";\n            case ELDER_GUARDIAN -> "Kill an Elder Guardian";\n            case SURVIVE -> "Survive for " + plugin.getConfig().getInt("goal-survive-seconds", 1800) + " seconds";\n        };\n    }\n    public void targetKilled(EntityType type, Player killer) {\n        if (state != State.RUNNING || killer == null || !isRunner(killer.getUniqueId())) return;\n        boolean completed = switch (goal) {\n            case DRAGON -> type == EntityType.ENDER_DRAGON;\n            case WITHER -> type == EntityType.WITHER;\n            case ELDER_GUARDIAN -> type == EntityType.ELDER_GUARDIAN;\n            default -> false;\n        };\n        if (completed) finish(true, "The Speedrunner completed the goal! Speedrunner wins!");\n    }\n    public void checkGoalProgress() {\n        if (state != State.RUNNING) return;\n        if (goal == Goal.SURVIVE && (System.currentTimeMillis() - startedAt) / 1000 >= plugin.getConfig().getInt("goal-survive-seconds", 1800)) finish(true, "The Speedrunner survived long enough! Speedrunner wins!");\n        if (goal == Goal.ELYTRA) {\n            Player r = Bukkit.getPlayer(runner);\n            if (r != null && r.getInventory().contains(Material.ELYTRA)) finish(true, "The Speedrunner obtained Elytra! Speedrunner wins!");\n        }\n    }\n    private void updateScoreboards() {
+    private void resetAdvancements(Player player) {
+        Iterator<Advancement> iterator = Bukkit.advancementIterator();
+        while (iterator.hasNext()) {
+            Advancement advancement = iterator.next();
+            var progress = player.getAdvancementProgress(advancement);
+            for (String criterion : new HashSet<>(progress.getAwardedCriteria())) progress.revokeCriteria(criterion);
+        }
+    }
+    public String goalDescription() {
+        return switch (goal) {
+            case DRAGON -> "Kill the Ender Dragon";
+            case WITHER -> "Kill the Wither";
+            case ELYTRA -> "Obtain Elytra";
+            case ELDER_GUARDIAN -> "Kill an Elder Guardian";
+            case SURVIVE -> "Survive for " + plugin.getConfig().getInt("goal-survive-seconds", 1800) + " seconds";
+        };
+    }
+    public void targetKilled(EntityType type, Player killer) {
+        if (state != State.RUNNING || killer == null || !isRunner(killer.getUniqueId())) return;
+        boolean completed = switch (goal) {
+            case DRAGON -> type == EntityType.ENDER_DRAGON;
+            case WITHER -> type == EntityType.WITHER;
+            case ELDER_GUARDIAN -> type == EntityType.ELDER_GUARDIAN;
+            default -> false;
+        };
+        if (completed) finish(true, "The Speedrunner completed the goal! Speedrunner wins!");
+    }
+    public void checkGoalProgress() {
         if (state != State.RUNNING) return;
-        checkGoalProgress();\n        if (state != State.RUNNING) return;\n        long seconds = (System.currentTimeMillis() - startedAt) / 1000;
+        if (goal == Goal.SURVIVE && (System.currentTimeMillis() - startedAt) / 1000 >= plugin.getConfig().getInt("goal-survive-seconds", 1800)) finish(true, "The Speedrunner survived long enough! Speedrunner wins!");
+        if (goal == Goal.ELYTRA) {
+            Player r = Bukkit.getPlayer(runner);
+            if (r != null && r.getInventory().contains(Material.ELYTRA)) finish(true, "The Speedrunner obtained Elytra! Speedrunner wins!");
+        }
+    }
+    private void updateScoreboards() {
+        if (state != State.RUNNING) return;
+        checkGoalProgress();
+        if (state != State.RUNNING) return;
+        long seconds = (System.currentTimeMillis() - startedAt) / 1000;
         String time = String.format("%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
         for (UUID id : List.of(runner, hunter)) {
             Player p = Bukkit.getPlayer(id); if (p == null) continue;
