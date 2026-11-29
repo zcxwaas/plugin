@@ -84,12 +84,7 @@ public final class GameListener implements Listener {
             }
         } else if (title.equals("§5§lМодификаторы")) {
             if (slot == 22) {
-                Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
-                inv.setItem(10, menuItem(Material.COMPASS, "§dВыбрать цель", "goal"));
-                inv.setItem(12, menuItem(Material.CHEST, "§dСтартовые наборы", "loadouts"));
-                inv.setItem(14, menuItem(Material.REDSTONE, "§dМодификаторы", "modifiers"));
-                inv.setItem(16, menuItem(Material.BARRIER, "§cЗакрыть", "close"));
-                p.openInventory(inv);
+                new GameCommand(plugin, game).openMenu(p);
                 return;
             }
             if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
