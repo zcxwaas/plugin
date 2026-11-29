@@ -2,7 +2,7 @@ name: SpeedrunnerVsHunter
 version: 2.0.0
 main: me.speedrunnerhunter.Main
 api-version: '1.21'
-author: awgust / auvss
+author: created by awgust / auvss
 description: 1v1 Speedrunner vs Hunter minigame
 commands:
   svh:
