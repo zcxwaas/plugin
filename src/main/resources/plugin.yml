@@ -1,9 +1,9 @@
 name: SpeedrunnerVsHunter
-version: 1.0.0
+version: 2.0.0
 main: me.speedrunnerhunter.Main
 api-version: '1.21'
-author: OpenAI
-description: Classic 1v1 Speedrunner vs Hunter minigame
+author: awgust / auvss
+description: 1v1 Speedrunner vs Hunter minigame
 commands:
   svh:
     description: Manage Speedrunner vs Hunter matches
