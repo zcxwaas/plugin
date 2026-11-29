@@ -6,11 +6,59 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.inventory.Inventory;
 
 public final class GameListener implements Listener {
     private final Main plugin; private final GameManager game;
     public GameListener(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
 
+    @EventHandler public void onMenuClick(InventoryClickEvent e) {
+        String title = e.getView().getTitle();
+        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели")) return;
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        int slot = e.getRawSlot();
+        if (title.equals("§5§lSpeedrunner vs Hunter")) {
+            if (slot == 10) {
+                Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор цели");
+                inv.setItem(10, menuItem(Material.DRAGON_HEAD, "§dУбить Эндер-дракона", "dragon"));
+                inv.setItem(11, menuItem(Material.WITHER_SKELETON_SKULL, "§dУбить Иссушителя", "wither"));
+                inv.setItem(12, menuItem(Material.ELYTRA, "§dПолучить элитры", "elytra"));
+                inv.setItem(13, menuItem(Material.PRISMARINE_SHARD, "§dУбить Древнего стража", "guardian"));
+                inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить 30 минут", "survive"));
+                inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
+                p.openInventory(inv);
+            } else if (slot == 16) p.closeInventory();
+        } else {
+            if (slot == 22) {
+                p.closeInventory();
+                return;
+            }
+            GameManager.Goal goal = switch (slot) {
+                case 10 -> GameManager.Goal.DRAGON;
+                case 11 -> GameManager.Goal.WITHER;
+                case 12 -> GameManager.Goal.ELYTRA;
+                case 13 -> GameManager.Goal.ELDER_GUARDIAN;
+                case 14 -> GameManager.Goal.SURVIVE;
+                default -> null;
+            };
+            if (goal != null) {
+                if (game.setGoal(goal)) p.sendMessage("§aЦель матча установлена: §f" + goal);
+                else p.sendMessage("§cЦель можно менять только до начала матча.");
+                p.closeInventory();
+            }
+        }
+    }
+    private ItemStack menuItem(Material material, String name, String goal) {
+        ItemStack item = new ItemStack(material);
+        var meta = item.getItemMeta();
+        meta.setDisplayName(name);
+        meta.setLore(java.util.List.of("§7" + goal));
+        item.setItemMeta(meta);
+        return item;
+    }
     @EventHandler public void onQuit(PlayerQuitEvent e) { game.leave(e.getPlayer()); }
     @EventHandler public void onJoin(PlayerJoinEvent e) { game.playerJoined(e.getPlayer()); }
 
