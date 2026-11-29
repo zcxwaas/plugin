@@ -28,7 +28,7 @@ public final class GameListener implements Listener {
                 inv.setItem(11, menuItem(Material.WITHER_SKELETON_SKULL, "§dУбить Иссушителя", "wither"));
                 inv.setItem(12, menuItem(Material.ELYTRA, "§dПолучить элитры", "elytra"));
                 inv.setItem(13, menuItem(Material.PRISMARINE_SHARD, "§dУбить Древнего стража", "guardian"));
-                inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить 30 минут", "survive"));
+                inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить " + (plugin.getConfig().getInt("goal-survive-seconds", 1800) / 60) + " мин.", "survive"));
                 inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
                 p.openInventory(inv);
             } else if (slot == 11) {
@@ -151,7 +151,7 @@ public final class GameListener implements Listener {
                 default -> null;
             };
             if (goal != null) {
-                if (game.setGoal(goal)) p.sendMessage("§aЦель матча установлена: §f" + goal);
+                if (game.setGoal(goal)) p.sendMessage("§aЦель матча установлена: §f" + game.goalDescription());
                 else p.sendMessage("§cЦель можно менять только до начала матча.");
                 p.closeInventory();
             }
