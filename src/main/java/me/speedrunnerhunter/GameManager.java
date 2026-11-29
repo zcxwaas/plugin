@@ -184,7 +184,7 @@ public final class GameManager {
     private void begin() {
         state = State.RUNNING; startedAt = System.currentTimeMillis();
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
-        if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
+        if (r == null || h == null) { finish(r != null, "Игрок отключился. Матч завершён."); return; }
         resetAdvancements(r); resetAdvancements(h);
         applyLoadout(r, Role.RUNNER); applyLoadout(h, Role.HUNTER);
         firstContactTriggered = false; runnerLastHunterHitAt = 0L; secondLifeUsed = false;
@@ -243,7 +243,7 @@ public final class GameManager {
         if (!hunterBlind && !hasTracker(h)) giveTracker(h);
     }
     public boolean hasTrackerPublic(Player p) { return hasTracker(p); }
-    private boolean hasTracker(Player p) { if (isTracker(p.getInventory().getItemInOffHand())) return true; for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
+    private boolean hasTracker(Player p) { if (isTracker(p.getItemOnCursor()) || isTracker(p.getInventory().getItemInOffHand())) return true; for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
     public void giveTracker(Player p) {
         ItemStack compass = new ItemStack(Material.COMPASS);
         CompassMeta meta = (CompassMeta) compass.getItemMeta();
