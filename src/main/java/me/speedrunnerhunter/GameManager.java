@@ -204,9 +204,15 @@ public final class GameManager {
     public void applyLoadout(Player player, Role role) {
         List<?> items = plugin.getConfig().getList("loadouts." + role.name().toLowerCase(Locale.ROOT));
         if (items == null) return;
-        for (Object value : items) if (value instanceof ItemStack item && item.getType() != Material.AIR) {
-            Map<Integer, ItemStack> overflow = player.getInventory().addItem(item.clone());
-            for (ItemStack extra : overflow.values()) player.getWorld().dropItemNaturally(player.getLocation(), extra);
+        for (int slot = 0; slot < Math.min(items.size(), 36); slot++) {
+            Object value = items.get(slot);
+            if (!(value instanceof ItemStack item) || item.getType() == Material.AIR) continue;
+            if (player.getInventory().getItem(slot) == null || player.getInventory().getItem(slot).getType() == Material.AIR) {
+                player.getInventory().setItem(slot, item.clone());
+            } else {
+                Map<Integer, ItemStack> overflow = player.getInventory().addItem(item.clone());
+                for (ItemStack extra : overflow.values()) player.getWorld().dropItemNaturally(player.getLocation(), extra);
+            }
         }
     }
     private void resetAdvancements(Player player) {
