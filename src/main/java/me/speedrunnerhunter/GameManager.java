@@ -53,7 +53,7 @@ public final class GameManager {
     public Role getRole(UUID id) { return roles.get(id); }
     public Goal getGoal() { return goal; }
     public Location getMatchSpawn() { return spawn == null ? null : spawn.clone(); }
-    public boolean setGoal(Goal value) { if (state != State.WAITING || value == null) return false; goal = value; return true; }
+    public boolean setGoal(Goal value) { if ((state != State.IDLE && state != State.WAITING) || value == null) return false; goal = value; return true; }
     public boolean isRunner(UUID id) { return id != null && id.equals(runner); }
     public boolean isHunter(UUID id) { return id != null && id.equals(hunter); }
     public boolean isTracker(ItemStack item) { return item != null && item.getType() == Material.COMPASS && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(compassKey, PersistentDataType.BYTE); }
@@ -212,7 +212,7 @@ public final class GameManager {
         if (!hunterBlind && !hasTracker(h)) giveTracker(h);
     }
     public boolean hasTrackerPublic(Player p) { return hasTracker(p); }
-    private boolean hasTracker(Player p) { for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
+    private boolean hasTracker(Player p) { if (isTracker(p.getInventory().getItemInOffHand())) return true; for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
     public void giveTracker(Player p) {
         ItemStack compass = new ItemStack(Material.COMPASS);
         CompassMeta meta = (CompassMeta) compass.getItemMeta();
