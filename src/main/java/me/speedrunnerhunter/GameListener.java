@@ -45,9 +45,7 @@ public final class GameListener implements Listener {
             } else if (slot == 14) {
                 openModifiers(p);
             } else if (slot == 15) {
-                p.sendMessage("§d§lОхотник против спидраннера §7— версия 2.0.0");
-                p.sendMessage("§7Выбирай цель, наборы и модификаторы перед стартом матча.");
-                p.sendMessage("§8created by awgust / auvss");
+                openAbout(p);
             } else if (slot == 17) {
                 openStats(p);
             } else if (slot == 24) {
@@ -138,6 +136,8 @@ public final class GameListener implements Listener {
                 if (saved != null) for (int i = 0; i < Math.min(36, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
                 p.openInventory(inv);
             }
+        } else if (title.equals("§5§lСтатистика") || title.equals("§5§lО плагине") || title.equals("§5§lТекущая игра")) {
+            if (slot == 22) new GameCommand(plugin, game).openMenu(p);
         } else {
             if (slot == 22) {
                 new GameCommand(plugin, game).openMenu(p);
