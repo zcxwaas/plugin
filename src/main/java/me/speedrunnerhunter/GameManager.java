@@ -204,8 +204,8 @@ public final class GameManager {
                 h.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, glow * 20, 0, false, false, true));
                 broadcast("§dПервый контакт! Охотник получил свечение на " + glow + " сек.");
             }
-            h.setCompassTarget(r.getLocation());
-            h.sendActionBar(Component.text("Tracker: " + (int) h.getLocation().distance(r.getLocation()) + " blocks", NamedTextColor.RED));
+            if (!hunterBlind) h.setCompassTarget(r.getLocation());
+            h.sendActionBar(Component.text(hunterBlind ? "Tracker disabled temporarily" : "Tracker: " + (int) distance + " blocks", hunterBlind ? NamedTextColor.YELLOW : NamedTextColor.RED));
         } else {
             h.sendActionBar(Component.text("Runner is in: " + r.getWorld().getEnvironment().name(), NamedTextColor.YELLOW));
         }
