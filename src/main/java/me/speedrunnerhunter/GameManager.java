@@ -21,7 +21,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.*;
 
 public final class GameManager {
-    public enum State { IDLE, WAITING, COUNTDOWN, RUNNING }
+    public enum State { IDLE, WAITING, COUNTDOWN, RUNNING, PAUSED }
     public enum Goal { DRAGON, WITHER, ELYTRA, ELDER_GUARDIAN, SURVIVE }
     private final Main plugin;
     private final NamespacedKey compassKey;
@@ -34,6 +34,7 @@ public final class GameManager {
     private BossBar bossBar;
     private int countdown;
     private Goal goal = Goal.DRAGON;
+    private long pausedAt;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -66,14 +67,36 @@ public final class GameManager {
     public void leave(Player player) {
         UUID id = player.getUniqueId();
         if (!roles.containsKey(id)) return;
-        if (state == State.RUNNING) {
-            if (isRunner(id)) finish(false, "Speedrunner left the server. Hunter wins!");
-            else if (isHunter(id)) finish(true, "Hunter left the server. Speedrunner wins!");
+        if (state == State.RUNNING || state == State.COUNTDOWN) {
+            pauseMatch(player);
+        } else if (state == State.PAUSED) {
+            return;
         } else {
             roles.remove(id);
             player.sendMessage(msg("You left the match."));
             if (roles.isEmpty()) state = State.IDLE;
         }
+    }
+    public void pauseMatch(Player disconnected) {
+        if (state != State.RUNNING && state != State.COUNTDOWN) return;
+        state = State.PAUSED;
+        pausedAt = System.currentTimeMillis();
+        if (countdownTask != null) { countdownTask.cancel(); countdownTask = null; }
+        if (compassTask != null) { compassTask.cancel(); compassTask = null; }
+        if (scoreboardTask != null) { scoreboardTask.cancel(); scoreboardTask = null; }
+        broadcast("§eСоперник отключился. Матч на паузе до его возвращения.");
+    }
+    public void playerJoined(Player player) {
+        if (state != State.PAUSED || !isParticipant(player.getUniqueId())) return;
+        Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
+        if (r == null || h == null) return;
+        long pausedFor = System.currentTimeMillis() - pausedAt;
+        if (startedAt > 0) startedAt += pausedFor;
+        state = State.RUNNING;
+        broadcast("§aОба игрока вернулись. Матч продолжается!");
+        compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
+        scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
+        if (isHunter(player.getUniqueId())) giveTracker(player);
     }
     public void setSpawn(Player player) {
         if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("You cannot change spawn during a match.")); return; }
