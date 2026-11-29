@@ -145,7 +145,7 @@ public final class GameListener implements Listener {
             else if (slot == 12) openRolePlayers(p, GameManager.Role.HUNTER);
             else if (slot == 22) new GameCommand(plugin, game).openMenu(p);
         } else if (title.equals("§5§lВыбрать спидраннера") || title.equals("§5§lВыбрать охотника")) {
-            if (slot == 22) { openRolePicker(p); return; }
+            if (slot == 53) { openRolePicker(p); return; }
             List<UUID> choices = rolePlayerChoices.getOrDefault(p.getUniqueId(), List.of());
             if (slot >= 0 && slot < choices.size()) {
                 Player target = Bukkit.getPlayer(choices.get(slot));
@@ -192,7 +192,7 @@ public final class GameListener implements Listener {
             Player target = Bukkit.getPlayer(choices.get(i));
             if (target != null) inv.setItem(i, menuItem(Material.PLAYER_HEAD, "§f" + target.getName(), "Нажми, чтобы назначить роль"));
         }
-        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "Вернуться к выбору роли"));
+        inv.setItem(53, menuItem(Material.ARROW, "§fНазад", "Вернуться к выбору роли"));
         p.openInventory(inv);
     }
     private void openStats(Player p) {
