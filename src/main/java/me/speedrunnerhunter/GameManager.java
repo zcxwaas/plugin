@@ -2,6 +2,7 @@ package me.speedrunnerhunter;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.*;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -61,7 +62,7 @@ public final class GameManager {
     public boolean create(Player creator) {
         if (state != State.IDLE) return false;
         state = State.WAITING; spawn = creator.getLocation().clone();
-        creator.sendMessage(msg("Match created. Set spawn with /svh setspawn, then both players use /svh join."));
+        creator.sendMessage(msg("Матч создан. Установи точку через /svh setspawn, затем оба игрока вводят /svh join."));
         return true;
     }
     public boolean join(Player player) {
@@ -69,7 +70,7 @@ public final class GameManager {
         if (roles.containsKey(player.getUniqueId())) return true;
         if (roles.size() >= 2) return false;
         roles.put(player.getUniqueId(), null);
-        player.sendMessage(msg("Joined the match. Waiting for the other player."));
+        player.sendMessage(msg("Ты присоединился к матчу. Ожидаем второго игрока."));
         Bukkit.broadcast(msg(player.getName() + " joined the Speedrunner vs Hunter match (" + roles.size() + "/2)."));
         return true;
     }
@@ -84,8 +85,10 @@ public final class GameManager {
             return;
         } else {
             roles.remove(id);
-            player.sendMessage(msg("You left the match."));
-            if (roles.isEmpty()) state = State.IDLE;
+            if (id.equals(runner)) runner = null;
+            if (id.equals(hunter)) hunter = null;
+            player.sendMessage(msg("Ты вышел из матча."));
+            if (roles.isEmpty()) { state = State.IDLE; spawn = null; }
         }
     }
     public void pauseMatch(Player disconnected) {
@@ -133,7 +136,7 @@ public final class GameManager {
             hunter = id;
         }
         roles.put(id, role);
-        player.sendMessage(msg("Your role: " + role.name()));
+        player.sendMessage(msg("Твоя роль: " + (role == Role.RUNNER ? "СПИДРАННЕР" : "ОХОТНИК")));
         return true;
     }
     public boolean randomRoles() {
@@ -142,8 +145,8 @@ public final class GameManager {
         runner = ids.get(0); hunter = ids.get(1);
         roles.put(runner, Role.RUNNER); roles.put(hunter, Role.HUNTER);
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
-        if (r != null) r.sendMessage(msg("You are the SPEEDRUNNER!"));
-        if (h != null) h.sendMessage(msg("You are the HUNTER!"));
+        if (r != null) r.sendMessage(msg("Ты — СПИДРАННЕР!"));
+        if (h != null) h.sendMessage(msg("Ты — ОХОТНИК!"));
         return true;
     }
     public boolean start(Player sender) {
@@ -154,14 +157,14 @@ public final class GameManager {
         r.teleport(spawn); h.teleport(spawn);
         r.setWalkSpeed(0f); h.setWalkSpeed(0f);
         countdown = plugin.getConfig().getInt("countdown-seconds", 10);
-        broadcast("Match starts in " + countdown + " seconds!");
+        broadcast("Матч начнётся через " + countdown + " сек.!");
         countdownTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (countdown <= 0) {
                 countdownTask.cancel(); countdownTask = null;
                 r.setWalkSpeed(0.2f); h.setWalkSpeed(0.2f);
                 begin(); return;
             }
-            for (Player p : List.of(r, h)) p.sendTitle("§c" + countdown, "§fGet ready!", 0, 20, 0);
+            for (Player p : List.of(r, h)) p.sendTitle("§c" + countdown, "§fПриготовьтесь!", 0, 20, 0);
             countdown--;
         }, 0L, 20L);
         return true;
@@ -183,10 +186,10 @@ public final class GameManager {
             int duration = Math.max(1, plugin.getConfig().getInt("modifiers.blind-hunter.duration-seconds", 60));
             h.sendMessage(msg("Компас охотника временно отключён на " + duration + " сек."));
             blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (state == State.RUNNING && isHunter(h.getUniqueId())) { hunterBlind = false; giveTracker(h); h.sendMessage(msg("Компас снова работает!")); } }, duration * 20L);
-        } else giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
-        r.sendTitle("§aRUN!", "§fGoal: " + goalDescription(), 5, 40, 10);
-        h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
-        bossBar = Bukkit.createBossBar("§cSPEEDRUNNER VS HUNTER", BarColor.RED, BarStyle.SOLID);
+        } else giveTracker(h); broadcast("§aСТАРТ! §fСпидраннер: §a" + r.getName() + " §f| Охотник: §c" + h.getName() + " §7| Цель: §e" + goalDescription());
+        r.sendTitle("§aБЕГИ!", "§fЦель: " + goalDescription(), 5, 40, 10);
+        h.sendTitle("§cОХОТА!", "§fНайди и поймай спидраннера", 5, 40, 10);
+        bossBar = Bukkit.createBossBar("§dОХОТНИК ПРОТИВ СПИДРАННЕРА", BarColor.PURPLE, BarStyle.SOLID);
         bossBar.setProgress(1.0);
         bossBar.addPlayer(r); bossBar.addPlayer(h);
         compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
@@ -205,9 +208,9 @@ public final class GameManager {
                 broadcast("§dПервый контакт! Охотник получил свечение на " + glow + " сек.");
             }
             if (!hunterBlind) h.setCompassTarget(r.getLocation());
-            h.sendActionBar(Component.text(hunterBlind ? "Tracker disabled temporarily" : "Tracker: " + (int) distance + " blocks", hunterBlind ? NamedTextColor.YELLOW : NamedTextColor.RED));
+            h.sendActionBar(Component.text(hunterBlind ? "Компас временно отключён" : "До спидраннера: " + (int) distance + " блоков", hunterBlind ? NamedTextColor.YELLOW : NamedTextColor.RED));
         } else {
-            h.sendActionBar(Component.text("Runner is in: " + r.getWorld().getEnvironment().name(), NamedTextColor.YELLOW));
+            h.sendActionBar(Component.text("Спидраннер в измерении: " + r.getWorld().getEnvironment().name(), NamedTextColor.YELLOW));
         }
         if (!hunterBlind && !hasTracker(h)) giveTracker(h);
     }
@@ -250,11 +253,11 @@ public final class GameManager {
     }
     public String goalDescription() {
         return switch (goal) {
-            case DRAGON -> "Kill the Ender Dragon";
-            case WITHER -> "Kill the Wither";
-            case ELYTRA -> "Obtain Elytra";
-            case ELDER_GUARDIAN -> "Kill an Elder Guardian";
-            case SURVIVE -> "Survive for " + plugin.getConfig().getInt("goal-survive-seconds", 1800) + " seconds";
+            case DRAGON -> "Убить Эндер-дракона";
+            case WITHER -> "Убить Иссушителя";
+            case ELYTRA -> "Получить элитры";
+            case ELDER_GUARDIAN -> "Убить Древнего стража";
+            case SURVIVE -> "Выжить " + plugin.getConfig().getInt("goal-survive-seconds", 1800) + " сек.";
         };
     }
     public void targetKilled(EntityType type, Player killer) {
@@ -265,14 +268,14 @@ public final class GameManager {
             case ELDER_GUARDIAN -> type == EntityType.ELDER_GUARDIAN;
             default -> false;
         };
-        if (completed) finish(true, "The Speedrunner completed the goal! Speedrunner wins!");
+        if (completed) finish(true, "Спидраннер выполнил цель и победил!");
     }
     public void checkGoalProgress() {
         if (state != State.RUNNING) return;
-        if (goal == Goal.SURVIVE && (System.currentTimeMillis() - startedAt) / 1000 >= plugin.getConfig().getInt("goal-survive-seconds", 1800)) finish(true, "The Speedrunner survived long enough! Speedrunner wins!");
+        if (goal == Goal.SURVIVE && (System.currentTimeMillis() - startedAt) / 1000 >= plugin.getConfig().getInt("goal-survive-seconds", 1800)) finish(true, "Спидраннер выжил нужное время и победил!");
         if (goal == Goal.ELYTRA) {
             Player r = Bukkit.getPlayer(runner);
-            if (r != null && r.getInventory().contains(Material.ELYTRA)) finish(true, "The Speedrunner obtained Elytra! Speedrunner wins!");
+            if (r != null && r.getInventory().contains(Material.ELYTRA)) finish(true, "Спидраннер получил элитры и победил!");
         }
     }
     private void updateScoreboards() {
@@ -285,10 +288,10 @@ public final class GameManager {
             Player p = Bukkit.getPlayer(id); if (p == null) continue;
             ScoreboardManager manager = Bukkit.getScoreboardManager();
             Scoreboard board = manager.getNewScoreboard();
-            Objective obj = board.registerNewObjective("svh", "dummy", Component.text("SPEEDRUNNER VS HUNTER", NamedTextColor.RED));
+            Objective obj = board.registerNewObjective("svh", "dummy", Component.text("ОХОТНИК ПРОТИВ СПИДРАННЕРА", NamedTextColor.RED));
             obj.setDisplaySlot(DisplaySlot.SIDEBAR);
-            String role = isRunner(id) ? "RUNNER" : "HUNTER";
-            String[] lines = {"§7----------------", "§fRole: §c" + role, "§fRunner: §a" + nameOf(runner), "§fHunter: §c" + nameOf(hunter), "§fTime: §e" + time, "§7----------------"};
+            String role = isRunner(id) ? "СПИДРАННЕР" : "ОХОТНИК";
+            String[] lines = {"§7----------------", "§fРоль: §c" + role, "§fСпидраннер: §a" + nameOf(runner), "§fОхотник: §c" + nameOf(hunter), "§fВремя: §e" + time, "§7----------------"};
             int score = lines.length; for (String line : lines) obj.getScore(line).setScore(score--);
             p.setScoreboard(board);
         }
@@ -300,7 +303,7 @@ public final class GameManager {
     public boolean handleRunnerDeath(Player runnerPlayer) {
         if (state != State.RUNNING) return false;
         if (!plugin.getConfig().getBoolean("modifiers.second-life.enabled", false)) {
-            finish(false, "The Speedrunner died. Hunter wins!");
+            finish(false, "Спидраннер погиб. Победил охотник!");
             return false;
         }
         long window = Math.max(0, plugin.getConfig().getLong("modifiers.second-life.hunter-credit-window-seconds", 60)) * 1000L;
@@ -339,12 +342,15 @@ public final class GameManager {
                     if (isTracker(item)) p.getInventory().setItem(slot, null);
                 }
                 p.playSound(p.getLocation(), runnerWon && isRunner(id) || !runnerWon && isHunter(id) ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-                p.sendTitle(runnerWon && isRunner(id) || !runnerWon && isHunter(id) ? "§aVICTORY!" : "§cDEFEAT!", "§fSpeedrunner vs Hunter", 10, 60, 10);
+                p.sendTitle(runnerWon && isRunner(id) || !runnerWon && isHunter(id) ? "§aПОБЕДА!" : "§cПОРАЖЕНИЕ!", "§fОхотник против спидраннера", 10, 60, 10);
             }
         }
         roles.clear(); runner = hunter = null; spawn = null;
     }
     public void shutdown() { if (state != State.IDLE) finish(false, "Server shutting down. Match cancelled."); }
     public void broadcast(String text) { Bukkit.broadcast(msg(text)); }
-    private Component msg(String text) { String prefix = plugin.getConfig().getString("messages.prefix", "&8[&cSvH&8] &r"); return Component.text(ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', prefix + text))); }
+    private Component msg(String text) {
+        String prefix = plugin.getConfig().getString("messages.prefix", "&8[&dSvH&8] &r");
+        return LegacyComponentSerializer.legacySection().deserialize(ChatColor.translateAlternateColorCodes('&', prefix + text));
+    }
 }
