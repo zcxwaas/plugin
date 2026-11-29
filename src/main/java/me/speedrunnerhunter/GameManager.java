@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.entity.EntityType;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
@@ -20,6 +22,7 @@ import java.util.*;
 
 public final class GameManager {
     public enum State { IDLE, WAITING, COUNTDOWN, RUNNING }
+    public enum Goal { DRAGON, WITHER, ELYTRA, ELDER_GUARDIAN, SURVIVE }
     private final Main plugin;
     private final NamespacedKey compassKey;
     private final Map<UUID, Role> roles = new HashMap<>();
@@ -30,6 +33,7 @@ public final class GameManager {
     private BukkitTask compassTask, scoreboardTask, countdownTask;
     private BossBar bossBar;
     private int countdown;
+    private Goal goal = Goal.DRAGON;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -38,6 +42,8 @@ public final class GameManager {
     public UUID getHunter() { return hunter; }
     public boolean isParticipant(UUID id) { return roles.containsKey(id); }
     public Role getRole(UUID id) { return roles.get(id); }
+    public Goal getGoal() { return goal; }
+    public boolean setGoal(Goal value) { if (state != State.WAITING || value == null) return false; goal = value; return true; }
     public boolean isRunner(UUID id) { return id != null && id.equals(runner); }
     public boolean isHunter(UUID id) { return id != null && id.equals(hunter); }
     public boolean isTracker(ItemStack item) { return item != null && item.getType() == Material.COMPASS && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(compassKey, PersistentDataType.BYTE); }
@@ -154,9 +160,9 @@ public final class GameManager {
         compass.setItemMeta(meta);
         if (!hasTracker(p)) p.getInventory().addItem(compass);
     }
-    private void updateScoreboards() {
+    private void resetAdvancements(Player player) {\n        Iterator<Advancement> iterator = Bukkit.advancementIterator();\n        while (iterator.hasNext()) {\n            Advancement advancement = iterator.next();\n            var progress = player.getAdvancementProgress(advancement);\n            for (String criterion : new HashSet<>(progress.getAwardedCriteria())) progress.revokeCriteria(criterion);\n        }\n    }\n    public String goalDescription() {\n        return switch (goal) {\n            case DRAGON -> "Kill the Ender Dragon";\n            case WITHER -> "Kill the Wither";\n            case ELYTRA -> "Obtain Elytra";\n            case ELDER_GUARDIAN -> "Kill an Elder Guardian";\n            case SURVIVE -> "Survive for " + plugin.getConfig().getInt("goal-survive-seconds", 1800) + " seconds";\n        };\n    }\n    public void targetKilled(EntityType type, Player killer) {\n        if (state != State.RUNNING || killer == null || !isRunner(killer.getUniqueId())) return;\n        boolean completed = switch (goal) {\n            case DRAGON -> type == EntityType.ENDER_DRAGON;\n            case WITHER -> type == EntityType.WITHER;\n            case ELDER_GUARDIAN -> type == EntityType.ELDER_GUARDIAN;\n            default -> false;\n        };\n        if (completed) finish(true, "The Speedrunner completed the goal! Speedrunner wins!");\n    }\n    public void checkGoalProgress() {\n        if (state != State.RUNNING) return;\n        if (goal == Goal.SURVIVE && (System.currentTimeMillis() - startedAt) / 1000 >= plugin.getConfig().getInt("goal-survive-seconds", 1800)) finish(true, "The Speedrunner survived long enough! Speedrunner wins!");\n        if (goal == Goal.ELYTRA) {\n            Player r = Bukkit.getPlayer(runner);\n            if (r != null && r.getInventory().contains(Material.ELYTRA)) finish(true, "The Speedrunner obtained Elytra! Speedrunner wins!");\n        }\n    }\n    private void updateScoreboards() {
         if (state != State.RUNNING) return;
-        long seconds = (System.currentTimeMillis() - startedAt) / 1000;
+        checkGoalProgress();\n        if (state != State.RUNNING) return;\n        long seconds = (System.currentTimeMillis() - startedAt) / 1000;
         String time = String.format("%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
         for (UUID id : List.of(runner, hunter)) {
             Player p = Bukkit.getPlayer(id); if (p == null) continue;
@@ -172,7 +178,7 @@ public final class GameManager {
     }
     private String nameOf(UUID id) { Player p = id == null ? null : Bukkit.getPlayer(id); return p == null ? "Offline" : p.getName(); }
     public void runnerDied() { if (state == State.RUNNING) finish(false, "The Speedrunner died. Hunter wins!"); }
-    public void dragonKilled(Player killer) { if (state == State.RUNNING && isRunner(killer.getUniqueId())) finish(true, "The Speedrunner killed the Ender Dragon! Speedrunner wins!"); }
+    public void dragonKilled(Player killer) { targetKilled(EntityType.ENDER_DRAGON, killer); }
     public void hunterRespawn(Player p) { if (state == State.RUNNING && isHunter(p.getUniqueId())) Bukkit.getScheduler().runTaskLater(plugin, () -> giveTracker(p), 2L); }
     public void finish(boolean runnerWon, String message) {
         if (state == State.IDLE) return;
