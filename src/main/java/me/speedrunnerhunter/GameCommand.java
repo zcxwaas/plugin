@@ -18,7 +18,21 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "create" -> p.sendMessage(game.create(p) ? "§aMatch created." : "§cA match already exists.");
             case "setspawn" -> game.setSpawn(p);
-            case "goal" -> {\n                if (args.length < 2) { p.sendMessage("§eCurrent goal: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive"); break; }\n                GameManager.Goal goal = switch (args[1].toLowerCase(Locale.ROOT)) {\n                    case "dragon" -> GameManager.Goal.DRAGON;\n                    case "wither" -> GameManager.Goal.WITHER;\n                    case "elytra" -> GameManager.Goal.ELYTRA;\n                    case "guardian" -> GameManager.Goal.ELDER_GUARDIAN;\n                    case "survive" -> GameManager.Goal.SURVIVE;\n                    default -> null;\n                };\n                p.sendMessage(game.setGoal(goal) ? "§aGoal set: §f" + goal : "§cUnknown goal or match already started.");\n            }
+            case "goal" -> {
+                if (args.length < 2) {
+                    p.sendMessage("§eCurrent goal: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive");
+                    break;
+                }
+                GameManager.Goal goal = switch (args[1].toLowerCase(Locale.ROOT)) {
+                    case "dragon" -> GameManager.Goal.DRAGON;
+                    case "wither" -> GameManager.Goal.WITHER;
+                    case "elytra" -> GameManager.Goal.ELYTRA;
+                    case "guardian" -> GameManager.Goal.ELDER_GUARDIAN;
+                    case "survive" -> GameManager.Goal.SURVIVE;
+                    default -> null;
+                };
+                p.sendMessage(game.setGoal(goal) ? "§aGoal set: §f" + goal : "§cUnknown goal or match already started.");
+            }
             case "random" -> p.sendMessage(game.randomRoles() ? "§aRoles assigned randomly." : "§cYou need exactly two joined players.");
             case "start" -> p.sendMessage(game.start(p) ? "§aStarting match..." : "§cNeed two players, assigned roles and a spawn.");
             case "stop" -> { game.finish(false, "Match stopped by an administrator."); p.sendMessage("§aMatch stopped."); }
@@ -34,10 +48,16 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         }
         return true;
     }
-    private void help(CommandSender s) { s.sendMessage("§c§lSpeedrunnerVsHunter §7Commands:"); s.sendMessage("§e/svh create, join, leave, setspawn, random, start, stop, info"); s.sendMessage("§e/svh runner <player> | /svh hunter <player> | /svh goal <dragon|wither|elytra|guardian|survive>"); }
+    private void help(CommandSender s) {
+        s.sendMessage("§c§lSpeedrunnerVsHunter §7Commands:");
+        s.sendMessage("§e/svh create, join, leave, setspawn, random, start, stop, info");
+        s.sendMessage("§e/svh runner <player> | /svh hunter <player>");
+        s.sendMessage("§e/svh goal <dragon|wither|elytra|guardian|survive>");
+    }
     @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
         if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","info","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && (args[0].equalsIgnoreCase("runner") || args[0].equalsIgnoreCase("hunter"))) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
+        if (args.length == 2 && args[0].equalsIgnoreCase("goal")) return Arrays.asList("dragon","wither","elytra","guardian","survive").stream().filter(x -> x.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         return Collections.emptyList();
     }
 }
