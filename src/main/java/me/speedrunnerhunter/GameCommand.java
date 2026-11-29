@@ -71,7 +71,8 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
         inv.setItem(12, item(Material.CHEST, "§dСтартовые наборы", "§7Редактор наборов для обеих ролей"));
         inv.setItem(13, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
-        inv.setItem(14, item(Material.NETHER_STAR, "§dИнформация", "§7Цель: " + game.getGoal()));
+        inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
+        inv.setItem(15, item(Material.NETHER_STAR, "§dИнформация", "§7Цель: " + game.getGoal()));
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         p.openInventory(inv);
     }
