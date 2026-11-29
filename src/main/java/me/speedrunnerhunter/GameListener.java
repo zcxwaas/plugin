@@ -81,13 +81,14 @@ public final class GameListener implements Listener {
                 case 15 -> "modifiers.second-life.hunter-credit-window-seconds";
                 case 16 -> "reconnect-timeout-seconds";
                 case 17 -> "goal-survive-seconds";
+                case 18 -> "modifiers.second-life.respawn-delay-seconds";
                 default -> null;
             };
             if (path != null) {
-                int step = (slot == 13) ? 10 : (slot == 16 || slot == 17) ? 60 : 15;
+                int step = slot == 13 ? 10 : slot == 18 ? 1 : (slot == 16 || slot == 17) ? 60 : 15;
                 int value = plugin.getConfig().getInt(path, 60) + step;
-                int max = path.equals("reconnect-timeout-seconds") ? 1800 : path.equals("goal-survive-seconds") ? 7200 : 3600;
-                plugin.getConfig().set(path, value > max ? (path.equals("modifiers.first-contact.distance") ? 10 : 15) : value);
+                int max = path.equals("reconnect-timeout-seconds") ? 1800 : path.equals("goal-survive-seconds") ? 7200 : path.equals("modifiers.second-life.respawn-delay-seconds") ? 30 : 3600;
+                plugin.getConfig().set(path, value > max ? (path.equals("modifiers.first-contact.distance") ? 10 : path.equals("modifiers.second-life.respawn-delay-seconds") ? 0 : 15) : value);
                 plugin.saveConfig(); openSettings(p);
             }
         } else if (title.equals("§5§lМодификаторы")) {
@@ -176,10 +177,10 @@ public final class GameListener implements Listener {
     private void openSettings(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lНастройки матча");
         String[] paths = {"modifiers.blind-hunter.duration-seconds","modifiers.free-path.duration-seconds","modifiers.initial-boost.duration-seconds","modifiers.first-contact.distance","modifiers.first-contact.glow-seconds","modifiers.second-life.hunter-credit-window-seconds","reconnect-timeout-seconds","goal-survive-seconds"};
-        String[] labels = {"Слепой охотник: длительность","Свободный путь: длительность","Начальный буст: длительность","Первый контакт: дистанция","Первый контакт: свечение","Вторая жизнь: окно урона","Ожидание переподключения","Цель: время выживания"};
-        Material[] icons = {Material.COMPASS,Material.NETHER_PORTAL,Material.SUGAR,Material.GLOWSTONE_DUST,Material.GLOW_INK_SAC,Material.TOTEM_OF_UNDYING,Material.CLOCK,Material.CLOCK};
+        String[] labels = {"Слепой охотник: длительность","Свободный путь: длительность","Начальный буст: длительность","Первый контакт: дистанция","Первый контакт: свечение","Вторая жизнь: окно урона","Ожидание переподключения","Цель: время выживания","Вторая жизнь: задержка возрождения"};
+        Material[] icons = {Material.COMPASS,Material.NETHER_PORTAL,Material.SUGAR,Material.GLOWSTONE_DUST,Material.GLOW_INK_SAC,Material.TOTEM_OF_UNDYING,Material.CLOCK,Material.CLOCK,Material.TOTEM_OF_UNDYING};
         for (int i=0;i<paths.length;i++) {
-            int value=plugin.getConfig().getInt(paths[i], i==3?50:60);
+            int value=plugin.getConfig().getInt(paths[i], i==3?50:i==8?3:60);
             ItemStack item=new ItemStack(icons[i]); var meta=item.getItemMeta();
             meta.setDisplayName("§d"+labels[i]);
             meta.setLore(java.util.List.of("§fТекущее значение: §a"+value+(i==3?" блоков":" сек."),"§7Нажми, чтобы увеличить","§8Изменения сохраняются автоматически"));
