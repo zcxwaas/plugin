@@ -17,6 +17,8 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.*;
 
@@ -37,6 +39,9 @@ public final class GameManager {
     private long pausedAt;
     private BukkitTask reconnectTask;
     private boolean disconnectedRunner;
+    private BukkitTask blindTask;
+    private boolean firstContactTriggered;
+    private long runnerLastHunterHitAt;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -165,7 +170,17 @@ public final class GameManager {
         if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
         resetAdvancements(r); resetAdvancements(h);
         applyLoadout(r, Role.RUNNER); applyLoadout(h, Role.HUNTER);
-        giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
+        firstContactTriggered = false; runnerLastHunterHitAt = 0L;
+        if (plugin.getConfig().getBoolean("modifiers.initial-boost.enabled", false)) {
+            int duration = Math.max(1, plugin.getConfig().getInt("modifiers.initial-boost.duration-seconds", 60));
+            int amplifier = Math.max(0, plugin.getConfig().getInt("modifiers.initial-boost.speed-amplifier", 1));
+            r.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, duration * 20, amplifier, false, false, true));
+        }
+        if (plugin.getConfig().getBoolean("modifiers.blind-hunter.enabled", false)) {
+            int duration = Math.max(1, plugin.getConfig().getInt("modifiers.blind-hunter.duration-seconds", 60));
+            h.sendMessage(msg("Компас охотника временно отключён на " + duration + " сек."));
+            blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (state == State.RUNNING && isHunter(h.getUniqueId())) { giveTracker(h); h.sendMessage(msg("Компас снова работает!")); } }, duration * 20L);
+        } else giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
         r.sendTitle("§aRUN!", "§fGoal: " + goalDescription(), 5, 40, 10);
         h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
         bossBar = Bukkit.createBossBar("§cSPEEDRUNNER VS HUNTER", BarColor.RED, BarStyle.SOLID);
@@ -179,6 +194,13 @@ public final class GameManager {
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
         if (r == null || h == null) return;
         if (r.getWorld().equals(h.getWorld())) {
+            double distance = h.getLocation().distance(r.getLocation());
+            if (!firstContactTriggered && plugin.getConfig().getBoolean("modifiers.first-contact.enabled", false) && distance <= plugin.getConfig().getDouble("modifiers.first-contact.distance", 50.0)) {
+                firstContactTriggered = true;
+                int glow = Math.max(1, plugin.getConfig().getInt("modifiers.first-contact.glow-seconds", 30));
+                h.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, glow * 20, 0, false, false, true));
+                broadcast("§dПервый контакт! Охотник получил свечение на " + glow + " сек.");
+            }
             h.setCompassTarget(r.getLocation());
             h.sendActionBar(Component.text("Tracker: " + (int) h.getLocation().distance(r.getLocation()) + " blocks", NamedTextColor.RED));
         } else {
@@ -269,14 +291,41 @@ public final class GameManager {
         }
     }
     private String nameOf(UUID id) { Player p = id == null ? null : Bukkit.getPlayer(id); return p == null ? "Offline" : p.getName(); }
-    public void runnerDied() { if (state == State.RUNNING) finish(false, "The Speedrunner died. Hunter wins!"); }
+    public void recordHunterHit(Player attacker, Player victim) {
+        if (state == State.RUNNING && isHunter(attacker.getUniqueId()) && isRunner(victim.getUniqueId())) runnerLastHunterHitAt = System.currentTimeMillis();
+    }
+    public boolean handleRunnerDeath(Player runnerPlayer) {
+        if (state != State.RUNNING) return false;
+        if (!plugin.getConfig().getBoolean("modifiers.second-life.enabled", false)) {
+            finish(false, "The Speedrunner died. Hunter wins!");
+            return false;
+        }
+        long window = Math.max(0, plugin.getConfig().getLong("modifiers.second-life.hunter-credit-window-seconds", 60)) * 1000L;
+        if (runnerLastHunterHitAt > 0 && System.currentTimeMillis() - runnerLastHunterHitAt <= window) {
+            finish(false, "Охотник недавно нанёс урон. Охотник побеждает!");
+            return false;
+        }
+        broadcast("§aВторая жизнь активирована! Спидраннер возвращается в игру.");
+        return true;
+    }
+    public void runnerRespawn(Player player) {
+        if (state != State.RUNNING || !isRunner(player.getUniqueId())) return;
+        if (spawn != null) player.teleport(spawn);
+        int delay = Math.max(0, plugin.getConfig().getInt("modifiers.second-life.respawn-delay-seconds", 3));
+        player.setWalkSpeed(0f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline() && state == State.RUNNING) player.setWalkSpeed(0.2f); }, delay * 20L);
+    }
+    public boolean isFreePathBlocked() {
+        return state == State.RUNNING && plugin.getConfig().getBoolean("modifiers.free-path.enabled", false)
+                && (System.currentTimeMillis() - startedAt) / 1000L < plugin.getConfig().getLong("modifiers.free-path.duration-seconds", 120);
+    }
     public void dragonKilled(Player killer) { targetKilled(EntityType.ENDER_DRAGON, killer); }
     public void hunterRespawn(Player p) { if (state == State.RUNNING && isHunter(p.getUniqueId())) Bukkit.getScheduler().runTaskLater(plugin, () -> giveTracker(p), 2L); }
     public void finish(boolean runnerWon, String message) {
         if (state == State.IDLE) return;
         state = State.IDLE;
-        if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel();
-        countdownTask = compassTask = scoreboardTask = reconnectTask = null;
+        if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel(); if (blindTask != null) blindTask.cancel();
+        countdownTask = compassTask = scoreboardTask = reconnectTask = blindTask = null;
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         broadcast(message);
         for (UUID id : new HashSet<>(roles.keySet())) {
