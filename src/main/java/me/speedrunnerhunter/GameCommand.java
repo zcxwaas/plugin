@@ -27,7 +27,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("join") && sender instanceof Player p) { if (!game.join(p)) p.sendMessage("§cНе удалось войти: матч не ожидает игроков или уже заполнен."); return true; }
         if (sub.equals("leave") && sender instanceof Player p) { game.leave(p); return true; }
-        if (!(sender instanceof Player p) || !p.hasPermission("svh.admin")) { sender.sendMessage("§cYou need svh.admin permission."); return true; }
+        if (!(sender instanceof Player p) || !p.hasPermission("svh.admin")) { sender.sendMessage("§cНедостаточно прав."); return true; }
         switch (sub) {
             case "create" -> p.sendMessage(game.create(p) ? "§aМатч создан." : "§cМатч уже существует.");
             case "setspawn" -> game.setSpawn(p);
@@ -39,7 +39,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
             }
             case "goal" -> {
                 if (args.length < 2) {
-                    p.sendMessage("§eТекущая цель: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive");
+                    p.sendMessage("§eТекущая цель: §f" + game.getGoal() + " §7| Варианты: dragon, wither, elytra, guardian, survive");
                     break;
                 }
                 GameManager.Goal goal = switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -55,7 +55,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
             case "random" -> p.sendMessage(game.randomRoles() ? "§aРоли случайно распределены." : "§cДля распределения ролей нужны ровно два игрока.");
             case "start" -> p.sendMessage(game.start(p) ? "§aЗапускаю матч..." : "§cНужны два игрока, назначенные роли и точка старта.");
             case "stop" -> { game.finish(false, "Матч остановлен администратором."); p.sendMessage("§aМатч остановлен."); }
-            case "info" -> p.sendMessage("§eСостояние: §f" + game.getState() + " §7| Players: " + (game.getRunner() == null ? "-" : Bukkit.getНе в сетиPlayer(game.getRunner()).getName()) + " vs " + (game.getHunter() == null ? "-" : Bukkit.getНе в сетиPlayer(game.getHunter()).getName()));
+            case "info" -> p.sendMessage("§eСостояние: §f" + game.getState() + " §7| Players: " + (game.getRunner() == null ? "-" : Bukkit.getOfflinePlayer(game.getRunner()).getName()) + " vs " + (game.getHunter() == null ? "-" : Bukkit.getOfflinePlayer(game.getHunter()).getName()));
             case "runner", "hunter" -> {
                 if (args.length < 2) { p.sendMessage("§cИспользование: /svh " + sub + " <player>"); break; }
                 Player target = Bukkit.getPlayerExact(args[1]);
