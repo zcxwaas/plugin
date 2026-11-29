@@ -74,7 +74,7 @@ public final class GameManager {
         if (roles.size() >= 2) return false;
         roles.put(player.getUniqueId(), null);
         player.sendMessage(msg("Ты присоединился к матчу. Ожидаем второго игрока."));
-        Bukkit.broadcast(msg(player.getName() + " joined the Speedrunner vs Hunter match (" + roles.size() + "/2)."));
+        Bukkit.broadcast(msg(player.getName() + " присоединился к матчу (" + roles.size() + "/2)."));
         return true;
     }
     public void leave(Player player) {
@@ -121,6 +121,7 @@ public final class GameManager {
         if (reconnectTask != null) { reconnectTask.cancel(); reconnectTask = null; }
         long pausedFor = System.currentTimeMillis() - pausedAt;
         if (startedAt > 0) startedAt += pausedFor;
+        if (runnerLastHunterHitAt > 0) runnerLastHunterHitAt += pausedFor;
         state = State.RUNNING;
         broadcast("§aОба игрока вернулись. Матч продолжается!");
         compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
@@ -129,8 +130,8 @@ public final class GameManager {
         if (hunterBlind && blindRemainingTicks > 0) scheduleBlindTask(blindRemainingTicks);
     }
     public void setSpawn(Player player) {
-        if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("You cannot change spawn during a match.")); return; }
-        spawn = player.getLocation().clone(); player.sendMessage(msg("Match spawn saved."));
+        if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("Нельзя менять точку старта во время матча.")); return; }
+        spawn = player.getLocation().clone(); player.sendMessage(msg("Точка старта сохранена."));
     }
     public boolean assign(Player player, Role role) {
         if (state != State.WAITING || !roles.containsKey(player.getUniqueId())) return false;
@@ -244,8 +245,8 @@ public final class GameManager {
     public void giveTracker(Player p) {
         ItemStack compass = new ItemStack(Material.COMPASS);
         CompassMeta meta = (CompassMeta) compass.getItemMeta();
-        meta.displayName(Component.text("Hunter Tracker", NamedTextColor.RED));
-        meta.lore(List.of(Component.text("Always points to the Speedrunner", NamedTextColor.GRAY)));
+        meta.displayName(Component.text("Компас охотника", NamedTextColor.RED));
+        meta.lore(List.of(Component.text("Всегда указывает на спидраннера", NamedTextColor.GRAY)));
         meta.getPersistentDataContainer().set(compassKey, PersistentDataType.BYTE, (byte) 1);
         compass.setItemMeta(meta);
         if (!hasTracker(p)) p.getInventory().addItem(compass);
@@ -374,7 +375,7 @@ public final class GameManager {
         }
         roles.clear(); runner = hunter = null; spawn = null;
     }
-    public void shutdown() { if (state != State.IDLE) finish(false, "Server shutting down. Match cancelled."); }
+    public void shutdown() { if (state != State.IDLE) finish(false, "Сервер выключается. Матч отменён."); }
     public void broadcast(String text) { Bukkit.broadcast(msg(text)); }
     private Component msg(String text) {
         String prefix = plugin.getConfig().getString("messages.prefix", "&8[&dSvH&8] &r");
