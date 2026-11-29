@@ -87,6 +87,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         inv.setItem(17, item(Material.BOOK, "§dСтатистика", "§7Твоя статистика матчей"));
         inv.setItem(24, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
+        inv.setItem(25, item(Material.PLAYER_HEAD, "§dНазначить роли", "§7Выбрать спидраннера и охотника"));
         inv.setItem(18, item(Material.PLAYER_HEAD, "§dПрисоединиться", "§7Войти в ожидающий матч"));
         inv.setItem(19, item(Material.EMERALD, "§aСоздать игру", "§7Создать новую игру"));
         inv.setItem(20, item(Material.SPYGLASS, "§dСлучайные роли", "§7Назначить роли двум игрокам"));
