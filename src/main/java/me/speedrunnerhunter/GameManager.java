@@ -329,7 +329,9 @@ public final class GameManager {
     }
     private String nameOf(UUID id) { Player p = id == null ? null : Bukkit.getPlayer(id); return p == null ? "Offline" : p.getName(); }
     public void recordHunterHit(Player attacker, Player victim) {
-        if (state == State.RUNNING && isHunter(attacker.getUniqueId()) && isRunner(victim.getUniqueId())) runnerLastHunterHitAt = System.currentTimeMillis();
+        if (state == State.RUNNING && isHunter(attacker.getUniqueId()) && isRunner(victim.getUniqueId())) {
+            runnerLastHunterHitAt = System.currentTimeMillis();
+        }
     }
     public boolean handleRunnerDeath(Player runnerPlayer) {
         if (state != State.RUNNING) return false;
