@@ -35,6 +35,8 @@ public final class GameManager {
     private int countdown;
     private Goal goal = Goal.DRAGON;
     private long pausedAt;
+    private BukkitTask reconnectTask;
+    private boolean disconnectedRunner;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -83,6 +85,12 @@ public final class GameManager {
         if (state != State.RUNNING) return;
         state = State.PAUSED;
         pausedAt = System.currentTimeMillis();
+        disconnectedRunner = isRunner(disconnected.getUniqueId());
+        if (reconnectTask != null) reconnectTask.cancel();
+        int timeout = Math.max(30, plugin.getConfig().getInt("reconnect-timeout-seconds", 300));
+        reconnectTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (state == State.PAUSED) finish(!disconnectedRunner, "Время ожидания возвращения истекло. Техническая победа соперника.");
+        }, timeout * 20L);
         if (countdownTask != null) { countdownTask.cancel(); countdownTask = null; }
         if (compassTask != null) { compassTask.cancel(); compassTask = null; }
         if (scoreboardTask != null) { scoreboardTask.cancel(); scoreboardTask = null; }
@@ -92,6 +100,7 @@ public final class GameManager {
         if (state != State.PAUSED || !isParticipant(player.getUniqueId())) return;
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
         if (r == null || h == null) return;
+        if (reconnectTask != null) { reconnectTask.cancel(); reconnectTask = null; }
         long pausedFor = System.currentTimeMillis() - pausedAt;
         if (startedAt > 0) startedAt += pausedFor;
         state = State.RUNNING;
@@ -247,8 +256,8 @@ public final class GameManager {
     public void finish(boolean runnerWon, String message) {
         if (state == State.IDLE) return;
         state = State.IDLE;
-        if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel();
-        countdownTask = compassTask = scoreboardTask = null;
+        if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel();
+        countdownTask = compassTask = scoreboardTask = reconnectTask = null;
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         broadcast(message);
         for (UUID id : new HashSet<>(roles.keySet())) {
