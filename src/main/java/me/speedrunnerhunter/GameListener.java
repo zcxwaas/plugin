@@ -16,7 +16,7 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели")) return;
+        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
@@ -30,7 +30,21 @@ public final class GameListener implements Listener {
                 inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить 30 минут", "survive"));
                 inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
                 p.openInventory(inv);
+            } else if (slot == 12) {
+                Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
+                inv.setItem(11, menuItem(Material.IRON_SWORD, "§dНабор спидраннера", "runner"));
+                inv.setItem(15, menuItem(Material.SHIELD, "§dНабор охотника", "hunter"));
+                p.openInventory(inv);
             } else if (slot == 16) p.closeInventory();
+        } else if (title.equals("§5Выбор набора")) {
+            GameManager.Role role = slot == 11 ? GameManager.Role.RUNNER : slot == 15 ? GameManager.Role.HUNTER : null;
+            if (role != null) {
+                String key = role.name().toLowerCase(java.util.Locale.ROOT);
+                Inventory inv = Bukkit.createInventory(null, 54, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+                java.util.List<?> saved = plugin.getConfig().getList("loadouts." + key);
+                if (saved != null) for (int i = 0; i < Math.min(54, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+                p.openInventory(inv);
+            }
         } else {
             if (slot == 22) {
                 p.closeInventory();
@@ -58,6 +72,14 @@ public final class GameListener implements Listener {
         meta.setLore(java.util.List.of("§7" + goal));
         item.setItemMeta(meta);
         return item;
+    }
+    @EventHandler public void onLoadoutClose(InventoryCloseEvent e) {
+        String title = e.getView().getTitle();
+        String role = title.equals("§5Набор: Спидраннер") ? "runner" : title.equals("§5Набор: Охотник") ? "hunter" : null;
+        if (role == null) return;
+        plugin.getConfig().set("loadouts." + role, java.util.Arrays.asList(e.getInventory().getContents()));
+        plugin.saveConfig();
+        e.getPlayer().sendMessage("§aСтартовый набор сохранён.");
     }
     @EventHandler public void onQuit(PlayerQuitEvent e) { game.leave(e.getPlayer()); }
     @EventHandler public void onJoin(PlayerJoinEvent e) { game.playerJoined(e.getPlayer()); }
