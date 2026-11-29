@@ -3,6 +3,10 @@ package me.speedrunnerhunter;
 import org.bukkit.Bukkit;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
+import org.bukkit.Material;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -11,6 +15,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     public GameCommand(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) { help(sender); return true; }
+        if (args[0].equalsIgnoreCase("menu") && sender instanceof Player player) { openMenu(player); return true; }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("join") && sender instanceof Player p) { if (!game.join(p)) p.sendMessage("§cCannot join: no waiting match or it is full."); return true; }
         if (sub.equals("leave") && sender instanceof Player p) { game.leave(p); return true; }
@@ -48,9 +53,31 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         }
         return true;
     }
+    public void openMenu(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
+        inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
+        inv.setItem(12, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
+        inv.setItem(14, item(Material.NETHER_STAR, "§dИнформация", "§7Цель: " + game.getGoal()));
+        inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
+        p.openInventory(inv);
+    }
+    public void openGoals(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор цели");
+        inv.setItem(10, item(Material.DRAGON_HEAD, "§dУбить Эндер-дракона", "§7Цель: dragon"));
+        inv.setItem(11, item(Material.WITHER_SKELETON_SKULL, "§dУбить Иссушителя", "§7Цель: wither"));
+        inv.setItem(12, item(Material.ELYTRA, "§dПолучить элитры", "§7Цель: elytra"));
+        inv.setItem(13, item(Material.PRISMARINE_SHARD, "§dУбить Древнего стража", "§7Цель: guardian"));
+        inv.setItem(14, item(Material.CLOCK, "§dВыжить 30 минут", "§7Цель: survive"));
+        inv.setItem(22, item(Material.ARROW, "§fНазад", "§7Вернуться в меню"));
+        p.openInventory(inv);
+    }
+    private ItemStack item(Material material, String name, String lore) {
+        ItemStack stack = new ItemStack(material); ItemMeta meta = stack.getItemMeta();
+        meta.setDisplayName(name); meta.setLore(List.of(lore)); stack.setItemMeta(meta); return stack;
+    }
     private void help(CommandSender s) {
         s.sendMessage("§c§lSpeedrunnerVsHunter §7Commands:");
-        s.sendMessage("§e/svh create, join, leave, setspawn, random, start, stop, info");
+        s.sendMessage("§e/svh menu, create, join, leave, setspawn, random, start, stop, info");
         s.sendMessage("§e/svh runner <player> | /svh hunter <player>");
         s.sendMessage("§e/svh goal <dragon|wither|elytra|guardian|survive>");
     }
