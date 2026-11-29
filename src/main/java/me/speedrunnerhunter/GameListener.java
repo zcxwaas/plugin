@@ -16,7 +16,7 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча")) return;
+        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча") && !title.equals("§5§lСтатистика") && !title.equals("§5§lО плагине") && !title.equals("§5§lТекущая игра")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
@@ -49,11 +49,11 @@ public final class GameListener implements Listener {
                 p.sendMessage("§7Выбирай цель, наборы и модификаторы перед стартом матча.");
                 p.sendMessage("§8created by awgust / auvss");
             } else if (slot == 17) {
-                p.sendMessage("§dТвоя статистика: §f" + game.statsLine(p.getUniqueId()));
+                openStats(p);
             } else if (slot == 24) {
                 p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
             } else if (slot == 13) {
-                p.sendMessage("§dСостояние матча: §f" + game.getState() + " §7| Цель: §f" + game.getGoal());
+                openMatchInfo(p);
             } else if (slot == 18) {
                 p.sendMessage(game.join(p) ? "§aТы присоединился к матчу." : "§cСейчас нельзя присоединиться.");
             } else if (slot == 19) {
@@ -157,6 +157,39 @@ public final class GameListener implements Listener {
                 p.closeInventory();
             }
         }
+    }
+    private void openStats(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lСтатистика");
+        inv.setItem(11, menuItem(Material.PLAYER_HEAD, "§dТвоя статистика", game.statsLine(p.getUniqueId())));
+        inv.setItem(13, menuItem(Material.BOOK, "§fКак считается статистика", "Матчи, победы и поражения"));
+        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "Вернуться в главное меню"));
+        p.openInventory(inv);
+    }
+    private void openAbout(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lО плагине");
+        inv.setItem(11, menuItem(Material.NETHER_STAR, "§dОхотник против спидраннера", "Версия 2.0.0"));
+        inv.setItem(13, menuItem(Material.PAPER, "§fВозможности", "Цели, наборы, модификаторы, реванш"));
+        inv.setItem(15, menuItem(Material.NAME_TAG, "§8created by awgust / auvss", "Автор плагина"));
+        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "Вернуться в главное меню"));
+        p.openInventory(inv);
+    }
+    private void openMatchInfo(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lТекущая игра");
+        String state = switch (game.getState()) {
+            case IDLE -> "Нет активной игры";
+            case WAITING -> "Ожидание игроков";
+            case COUNTDOWN -> "Обратный отсчёт";
+            case RUNNING -> "Матч идёт";
+            case PAUSED -> "Пауза: ожидание игрока";
+        };
+        inv.setItem(10, menuItem(Material.CLOCK, "§dСостояние", state));
+        inv.setItem(12, menuItem(Material.COMPASS, "§dЦель матча", game.goalDescription()));
+        String runner = game.getRunner() == null ? "Не назначен" : Bukkit.getOfflinePlayer(game.getRunner()).getName();
+        String hunter = game.getHunter() == null ? "Не назначен" : Bukkit.getOfflinePlayer(game.getHunter()).getName();
+        inv.setItem(14, menuItem(Material.PLAYER_HEAD, "§aСпидраннер", runner == null ? "Неизвестно" : runner));
+        inv.setItem(16, menuItem(Material.IRON_SWORD, "§cОхотник", hunter == null ? "Неизвестно" : hunter));
+        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "Вернуться в главное меню"));
+        p.openInventory(inv);
     }
     private void adjustModifier(String key) {
         String path = "modifiers." + key + ".";
