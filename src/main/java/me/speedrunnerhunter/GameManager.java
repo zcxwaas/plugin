@@ -164,6 +164,7 @@ public final class GameManager {
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
         if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
         resetAdvancements(r); resetAdvancements(h);
+        applyLoadout(r, Role.RUNNER); applyLoadout(h, Role.HUNTER);
         giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
         r.sendTitle("§aRUN!", "§fGoal: " + goalDescription(), 5, 40, 10);
         h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
@@ -195,6 +196,18 @@ public final class GameManager {
         meta.getPersistentDataContainer().set(compassKey, PersistentDataType.BYTE, (byte) 1);
         compass.setItemMeta(meta);
         if (!hasTracker(p)) p.getInventory().addItem(compass);
+    }
+    public void saveLoadout(Role role, ItemStack[] contents) {
+        plugin.getConfig().set("loadouts." + role.name().toLowerCase(Locale.ROOT), Arrays.asList(contents));
+        plugin.saveConfig();
+    }
+    public void applyLoadout(Player player, Role role) {
+        List<?> items = plugin.getConfig().getList("loadouts." + role.name().toLowerCase(Locale.ROOT));
+        if (items == null) return;
+        for (Object value : items) if (value instanceof ItemStack item && item.getType() != Material.AIR) {
+            Map<Integer, ItemStack> overflow = player.getInventory().addItem(item.clone());
+            for (ItemStack extra : overflow.values()) player.getWorld().dropItemNaturally(player.getLocation(), extra);
+        }
     }
     private void resetAdvancements(Player player) {
         Iterator<Advancement> iterator = Bukkit.advancementIterator();
