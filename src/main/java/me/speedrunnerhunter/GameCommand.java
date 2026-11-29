@@ -56,6 +56,8 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
             case "start" -> p.sendMessage(game.start(p) ? "§aЗапускаю матч..." : "§cНужны два игрока, назначенные роли и точка старта.");
             case "stop" -> { game.finish(false, "Матч остановлен администратором."); p.sendMessage("§aМатч остановлен."); }
             case "info" -> p.sendMessage("§eСостояние: §f" + game.getState() + " §7| Игроки: " + (game.getRunner() == null ? "-" : Bukkit.getOfflinePlayer(game.getRunner()).getName()) + " против " + (game.getHunter() == null ? "-" : Bukkit.getOfflinePlayer(game.getHunter()).getName()));
+            case "stats" -> p.sendMessage("§dТвоя статистика: §f" + game.statsLine(p.getUniqueId()));
+            case "rematch" -> p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
             case "runner", "hunter" -> {
                 if (args.length < 2) { p.sendMessage("§cИспользование: /svh " + sub + " <player>"); break; }
                 Player target = Bukkit.getPlayerExact(args[1]);
