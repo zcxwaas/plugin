@@ -44,6 +44,10 @@ public final class GameListener implements Listener {
                 p.sendMessage("§d§lОхотник против спидраннера §7— версия 2.0.0");
                 p.sendMessage("§7Выбирай цель, наборы и модификаторы перед стартом матча.");
                 p.sendMessage("§8created by awgust / auvss");
+            } else if (slot == 17) {
+                p.sendMessage("§dТвоя статистика: §f" + game.statsLine(p.getUniqueId()));
+            } else if (slot == 24) {
+                p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
             } else if (slot == 13) {
                 p.sendMessage("§dСостояние матча: §f" + game.getState() + " §7| Цель: §f" + game.getGoal());
             } else if (slot == 18) {
