@@ -15,7 +15,10 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     public GameCommand(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) { help(sender); return true; }
-        if (args[0].equalsIgnoreCase("menu") && sender instanceof Player player) { openMenu(player); return true; }
+        if (args[0].equalsIgnoreCase("menu") && sender instanceof Player player) {
+            if (!player.hasPermission("svh.admin")) { player.sendMessage("§cНедостаточно прав."); return true; }
+            openMenu(player); return true;
+        }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("join") && sender instanceof Player p) { if (!game.join(p)) p.sendMessage("§cCannot join: no waiting match or it is full."); return true; }
         if (sub.equals("leave") && sender instanceof Player p) { game.leave(p); return true; }
@@ -61,18 +64,18 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     }
     private void openLoadout(Player p, GameManager.Role role) {
         String key = role.name().toLowerCase(Locale.ROOT);
-        Inventory inv = Bukkit.createInventory(null, 54, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+        Inventory inv = Bukkit.createInventory(null, 36, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
         List<?> saved = plugin.getConfig().getList("loadouts." + key);
-        if (saved != null) for (int i = 0; i < Math.min(54, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+        if (saved != null) for (int i = 0; i < Math.min(36, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
         p.openInventory(inv);
     }
     public void openMenu(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
         inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
         inv.setItem(12, item(Material.CHEST, "§dСтартовые наборы", "§7Редактор наборов для обеих ролей"));
         inv.setItem(13, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
         inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
-        inv.setItem(15, item(Material.NETHER_STAR, "§dИнформация", "§7Цель: " + game.getGoal()));
+        inv.setItem(15, item(Material.NETHER_STAR, "§dО плагине", "§7created by awgust / auvss"));
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         p.openInventory(inv);
     }
@@ -91,10 +94,12 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         meta.setDisplayName(name); meta.setLore(List.of(lore)); stack.setItemMeta(meta); return stack;
     }
     private void help(CommandSender s) {
-        s.sendMessage("§c§lSpeedrunnerVsHunter §7Commands:");
-        s.sendMessage("§e/svh menu, loadout <runner|hunter>, create, join, leave, setspawn, random, start, stop, info");
-        s.sendMessage("§e/svh runner <player> | /svh hunter <player>");
+        s.sendMessage("§d§lОхотник против спидраннера §7— команды:");
+        s.sendMessage("§e/svh menu §7— открыть меню");
+        s.sendMessage("§e/svh create, join, leave, setspawn, random, start, stop, info");
+        s.sendMessage("§e/svh runner <игрок> §7| §e/svh hunter <игрок>");
         s.sendMessage("§e/svh goal <dragon|wither|elytra|guardian|survive>");
+        s.sendMessage("§8created by awgust / auvss");
     }
     @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
         if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","loadout","menu","info","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
