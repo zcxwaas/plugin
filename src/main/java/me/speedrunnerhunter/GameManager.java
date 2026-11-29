@@ -51,6 +51,7 @@ public final class GameManager {
     public boolean isParticipant(UUID id) { return roles.containsKey(id); }
     public Role getRole(UUID id) { return roles.get(id); }
     public Goal getGoal() { return goal; }
+    public Location getMatchSpawn() { return spawn == null ? null : spawn.clone(); }
     public boolean setGoal(Goal value) { if (state != State.WAITING || value == null) return false; goal = value; return true; }
     public boolean isRunner(UUID id) { return id != null && id.equals(runner); }
     public boolean isHunter(UUID id) { return id != null && id.equals(hunter); }
