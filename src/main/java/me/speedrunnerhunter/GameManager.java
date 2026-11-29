@@ -67,8 +67,10 @@ public final class GameManager {
     public void leave(Player player) {
         UUID id = player.getUniqueId();
         if (!roles.containsKey(id)) return;
-        if (state == State.RUNNING || state == State.COUNTDOWN) {
+        if (state == State.RUNNING) {
             pauseMatch(player);
+        } else if (state == State.COUNTDOWN) {
+            finish(false, "Матч отменён: игрок отключился во время отсчёта.");
         } else if (state == State.PAUSED) {
             return;
         } else {
@@ -78,7 +80,7 @@ public final class GameManager {
         }
     }
     public void pauseMatch(Player disconnected) {
-        if (state != State.RUNNING && state != State.COUNTDOWN) return;
+        if (state != State.RUNNING) return;
         state = State.PAUSED;
         pausedAt = System.currentTimeMillis();
         if (countdownTask != null) { countdownTask.cancel(); countdownTask = null; }
