@@ -16,7 +16,7 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора")) return;
+        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
@@ -35,7 +35,19 @@ public final class GameListener implements Listener {
                 inv.setItem(11, menuItem(Material.IRON_SWORD, "§dНабор спидраннера", "runner"));
                 inv.setItem(15, menuItem(Material.SHIELD, "§dНабор охотника", "hunter"));
                 p.openInventory(inv);
+            } else if (slot == 14) {
+                openModifiers(p);
             } else if (slot == 16) p.closeInventory();
+        } else if (title.equals("§5§lМодификаторы")) {
+            String key = switch (slot) {
+                case 10 -> "blind-hunter"; case 11 -> "free-path"; case 12 -> "initial-boost"; case 13 -> "first-contact"; case 14 -> "second-life"; default -> null;
+            };
+            if (key != null) {
+                String path = "modifiers." + key + ".enabled";
+                plugin.getConfig().set(path, !plugin.getConfig().getBoolean(path, false));
+                plugin.saveConfig();
+                openModifiers(p);
+            }
         } else if (title.equals("§5Выбор набора")) {
             GameManager.Role role = slot == 11 ? GameManager.Role.RUNNER : slot == 15 ? GameManager.Role.HUNTER : null;
             if (role != null) {
@@ -64,6 +76,23 @@ public final class GameListener implements Listener {
                 p.closeInventory();
             }
         }
+    }
+    private void openModifiers(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lМодификаторы");
+        String[] keys = {"blind-hunter","free-path","initial-boost","first-contact","second-life"};
+        String[] names = {"Слепой охотник","Свободный путь","Начальный буст","Первый контакт","Вторая жизнь"};
+        Material[] icons = {Material.COMPASS,Material.NETHER_PORTAL,Material.SUGAR,Material.GLOWSTONE_DUST,Material.TOTEM_OF_UNDYING};
+        for (int i = 0; i < keys.length; i++) {
+            boolean enabled = plugin.getConfig().getBoolean("modifiers." + keys[i] + ".enabled", false);
+            ItemStack item = new ItemStack(icons[i]);
+            var meta = item.getItemMeta();
+            meta.setDisplayName((enabled ? "§a✓ " : "§c✗ ") + names[i]);
+            meta.setLore(java.util.List.of(enabled ? "§aВключено — нажми, чтобы выключить" : "§7Выключено — нажми, чтобы включить"));
+            item.setItemMeta(meta);
+            inv.setItem(10 + i, item);
+        }
+        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
+        p.openInventory(inv);
     }
     private ItemStack menuItem(Material material, String name, String goal) {
         ItemStack item = new ItemStack(material);
