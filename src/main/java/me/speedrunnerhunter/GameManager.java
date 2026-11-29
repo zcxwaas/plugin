@@ -44,6 +44,9 @@ public final class GameManager {
     private boolean firstContactTriggered;
     private long runnerLastHunterHitAt;
     private boolean hunterBlind;
+    private boolean secondLifeUsed;
+    private long blindDeadlineAt;
+    private long blindRemainingTicks;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -104,6 +107,11 @@ public final class GameManager {
         if (countdownTask != null) { countdownTask.cancel(); countdownTask = null; }
         if (compassTask != null) { compassTask.cancel(); compassTask = null; }
         if (scoreboardTask != null) { scoreboardTask.cancel(); scoreboardTask = null; }
+        if (blindTask != null) {
+            blindTask.cancel();
+            blindTask = null;
+            blindRemainingTicks = Math.max(0L, (blindDeadlineAt - System.currentTimeMillis()) / 50L);
+        }
         broadcast("§eСоперник отключился. Матч на паузе до его возвращения.");
     }
     public void playerJoined(Player player) {
@@ -118,6 +126,7 @@ public final class GameManager {
         compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
         if (isHunter(player.getUniqueId())) giveTracker(player);
+        if (hunterBlind && blindRemainingTicks > 0) scheduleBlindTask(blindRemainingTicks);
     }
     public void setSpawn(Player player) {
         if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("You cannot change spawn during a match.")); return; }
@@ -175,7 +184,7 @@ public final class GameManager {
         if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
         resetAdvancements(r); resetAdvancements(h);
         applyLoadout(r, Role.RUNNER); applyLoadout(h, Role.HUNTER);
-        firstContactTriggered = false; runnerLastHunterHitAt = 0L;
+        firstContactTriggered = false; runnerLastHunterHitAt = 0L; secondLifeUsed = false;
         hunterBlind = plugin.getConfig().getBoolean("modifiers.blind-hunter.enabled", false);
         if (plugin.getConfig().getBoolean("modifiers.initial-boost.enabled", false)) {
             int duration = Math.max(1, plugin.getConfig().getInt("modifiers.initial-boost.duration-seconds", 60));
@@ -185,7 +194,7 @@ public final class GameManager {
         if (plugin.getConfig().getBoolean("modifiers.blind-hunter.enabled", false)) {
             int duration = Math.max(1, plugin.getConfig().getInt("modifiers.blind-hunter.duration-seconds", 60));
             h.sendMessage(msg("Компас охотника временно отключён на " + duration + " сек."));
-            blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (state == State.RUNNING && isHunter(h.getUniqueId())) { hunterBlind = false; giveTracker(h); h.sendMessage(msg("Компас снова работает!")); } }, duration * 20L);
+            scheduleBlindTask(duration * 20L);
         } else giveTracker(h); broadcast("§aСТАРТ! §fСпидраннер: §a" + r.getName() + " §f| Охотник: §c" + h.getName() + " §7| Цель: §e" + goalDescription());
         r.sendTitle("§aБЕГИ!", "§fЦель: " + goalDescription(), 5, 40, 10);
         h.sendTitle("§cОХОТА!", "§fНайди и поймай спидраннера", 5, 40, 10);
@@ -194,6 +203,22 @@ public final class GameManager {
         bossBar.addPlayer(r); bossBar.addPlayer(h);
         compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
+    }
+    private void scheduleBlindTask(long ticks) {
+        blindRemainingTicks = Math.max(0L, ticks);
+        blindDeadlineAt = System.currentTimeMillis() + blindRemainingTicks * 50L;
+        if (blindTask != null) blindTask.cancel();
+        blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (state == State.RUNNING && hunterBlind) {
+                hunterBlind = false;
+                blindRemainingTicks = 0L;
+                Player h = Bukkit.getPlayer(hunter);
+                if (h != null) {
+                    giveTracker(h);
+                    h.sendMessage(msg("Компас снова работает!"));
+                }
+            }
+        }, blindRemainingTicks);
     }
     private void updateCompass() {
         if (state != State.RUNNING) return;
@@ -307,10 +332,11 @@ public final class GameManager {
             return false;
         }
         long window = Math.max(0, plugin.getConfig().getLong("modifiers.second-life.hunter-credit-window-seconds", 60)) * 1000L;
-        if (runnerLastHunterHitAt > 0 && System.currentTimeMillis() - runnerLastHunterHitAt <= window) {
-            finish(false, "Охотник недавно нанёс урон. Охотник побеждает!");
+        if (secondLifeUsed || (runnerLastHunterHitAt > 0 && System.currentTimeMillis() - runnerLastHunterHitAt <= window)) {
+            finish(false, "Охотник победил: вторая жизнь уже использована или охотник недавно нанёс урон.");
             return false;
         }
+        secondLifeUsed = true;
         broadcast("§aВторая жизнь активирована! Спидраннер возвращается в игру.");
         return true;
     }
@@ -332,6 +358,7 @@ public final class GameManager {
         state = State.IDLE;
         if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel(); if (blindTask != null) blindTask.cancel();
         countdownTask = compassTask = scoreboardTask = reconnectTask = blindTask = null;
+        hunterBlind = false; blindRemainingTicks = 0L; blindDeadlineAt = 0L;
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         broadcast(message);
         for (UUID id : new HashSet<>(roles.keySet())) {
