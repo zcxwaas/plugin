@@ -14,7 +14,12 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     private final Main plugin; private final GameManager game;
     public GameCommand(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 0 || args[0].equalsIgnoreCase("help")) { help(sender); return true; }
+        if (args.length == 0) {
+            if (sender instanceof Player player && player.hasPermission("svh.admin")) openMenu(player);
+            else help(sender);
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("help")) { help(sender); return true; }
         if (args[0].equalsIgnoreCase("menu") && sender instanceof Player player) {
             if (!player.hasPermission("svh.admin")) { player.sendMessage("§cНедостаточно прав."); return true; }
             openMenu(player); return true;
@@ -77,6 +82,12 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
         inv.setItem(15, item(Material.NETHER_STAR, "§dО плагине", "§7created by awgust / auvss"));
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
+        inv.setItem(18, item(Material.PLAYER_HEAD, "§dПрисоединиться", "§7Войти в ожидающий матч"));
+        inv.setItem(19, item(Material.EMERALD, "§aСоздать игру", "§7Создать новую игру"));
+        inv.setItem(20, item(Material.SPYGLASS, "§dСлучайные роли", "§7Назначить роли двум игрокам"));
+        inv.setItem(21, item(Material.LIME_DYE, "§aНачать матч", "§7Запустить отсчёт"));
+        inv.setItem(22, item(Material.REDSTONE_BLOCK, "§cОстановить матч", "§7Завершить текущую игру"));
+        inv.setItem(23, item(Material.RESPAWN_ANCHOR, "§dТочка возрождения", "§7Сохранить текущую позицию"));
         p.openInventory(inv);
     }
     public void openGoals(Player p) {
