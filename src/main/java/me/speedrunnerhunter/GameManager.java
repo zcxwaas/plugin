@@ -42,6 +42,7 @@ public final class GameManager {
     private BukkitTask blindTask;
     private boolean firstContactTriggered;
     private long runnerLastHunterHitAt;
+    private boolean hunterBlind;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -172,6 +173,7 @@ public final class GameManager {
         resetAdvancements(r); resetAdvancements(h);
         applyLoadout(r, Role.RUNNER); applyLoadout(h, Role.HUNTER);
         firstContactTriggered = false; runnerLastHunterHitAt = 0L;
+        hunterBlind = plugin.getConfig().getBoolean("modifiers.blind-hunter.enabled", false);
         if (plugin.getConfig().getBoolean("modifiers.initial-boost.enabled", false)) {
             int duration = Math.max(1, plugin.getConfig().getInt("modifiers.initial-boost.duration-seconds", 60));
             int amplifier = Math.max(0, plugin.getConfig().getInt("modifiers.initial-boost.speed-amplifier", 1));
@@ -180,7 +182,7 @@ public final class GameManager {
         if (plugin.getConfig().getBoolean("modifiers.blind-hunter.enabled", false)) {
             int duration = Math.max(1, plugin.getConfig().getInt("modifiers.blind-hunter.duration-seconds", 60));
             h.sendMessage(msg("Компас охотника временно отключён на " + duration + " сек."));
-            blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (state == State.RUNNING && isHunter(h.getUniqueId())) { giveTracker(h); h.sendMessage(msg("Компас снова работает!")); } }, duration * 20L);
+            blindTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (state == State.RUNNING && isHunter(h.getUniqueId())) { hunterBlind = false; giveTracker(h); h.sendMessage(msg("Компас снова работает!")); } }, duration * 20L);
         } else giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
         r.sendTitle("§aRUN!", "§fGoal: " + goalDescription(), 5, 40, 10);
         h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
@@ -207,7 +209,7 @@ public final class GameManager {
         } else {
             h.sendActionBar(Component.text("Runner is in: " + r.getWorld().getEnvironment().name(), NamedTextColor.YELLOW));
         }
-        if (!hasTracker(h)) giveTracker(h);
+        if (!hunterBlind && !hasTracker(h)) giveTracker(h);
     }
     public boolean hasTrackerPublic(Player p) { return hasTracker(p); }
     private boolean hasTracker(Player p) { for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
