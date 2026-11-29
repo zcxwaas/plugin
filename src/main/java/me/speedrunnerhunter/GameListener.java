@@ -43,6 +43,18 @@ public final class GameListener implements Listener {
                 p.sendMessage("§8created by awgust / auvss");
             } else if (slot == 13) {
                 p.sendMessage("§dСостояние матча: §f" + game.getState() + " §7| Цель: §f" + game.getGoal());
+            } else if (slot == 18) {
+                p.sendMessage(game.join(p) ? "§aТы присоединился к матчу." : "§cСейчас нельзя присоединиться.");
+            } else if (slot == 19) {
+                p.sendMessage(game.create(p) ? "§aИгра создана." : "§cСначала заверши текущую игру.");
+            } else if (slot == 20) {
+                p.sendMessage(game.randomRoles() ? "§aРоли случайно назначены." : "§cНужно ровно два игрока в ожидании.");
+            } else if (slot == 21) {
+                p.sendMessage(game.start(p) ? "§aМатч запускается!" : "§cПроверь игроков, роли и точку старта.");
+            } else if (slot == 22) {
+                game.finish(false, "§cМатч остановлен администратором.");
+            } else if (slot == 23) {
+                game.setSpawn(p);
             } else if (slot == 16) p.closeInventory();
         } else if (title.equals("§5§lМодификаторы")) {
             if (slot == 22) {
@@ -62,8 +74,13 @@ public final class GameListener implements Listener {
                 case 10 -> "blind-hunter"; case 11 -> "free-path"; case 12 -> "initial-boost"; case 13 -> "first-contact"; case 14 -> "second-life"; default -> null;
             };
             if (key != null) {
-                String path = "modifiers." + key + ".enabled";
-                plugin.getConfig().set(path, !plugin.getConfig().getBoolean(path, false));
+                if (e.getClick().isRightClick()) {
+                    adjustModifier(key);
+                    p.sendMessage("§dПараметр модификатора изменён.");
+                } else {
+                    String path = "modifiers." + key + ".enabled";
+                    plugin.getConfig().set(path, !plugin.getConfig().getBoolean(path, false));
+                }
                 plugin.saveConfig();
                 openModifiers(p);
             }
@@ -96,6 +113,22 @@ public final class GameListener implements Listener {
             }
         }
     }
+    private void adjustModifier(String key) {
+        String path = "modifiers." + key + ".";
+        switch (key) {
+            case "blind-hunter" -> cycle(path + "duration-seconds", new int[]{30, 60, 90, 120}, 60);
+            case "free-path" -> cycle(path + "duration-seconds", new int[]{60, 120, 180, 300}, 120);
+            case "initial-boost" -> cycle(path + "duration-seconds", new int[]{30, 60, 90, 120}, 60);
+            case "first-contact" -> cycle(path + "distance", new int[]{25, 50, 75, 100}, 50);
+            case "second-life" -> cycle(path + "hunter-credit-window-seconds", new int[]{30, 60, 90, 120}, 60);
+        }
+    }
+    private void cycle(String path, int[] values, int fallback) {
+        int current = plugin.getConfig().getInt(path, fallback);
+        int next = values[0];
+        for (int i = 0; i < values.length; i++) if (values[i] == current) { next = values[(i + 1) % values.length]; break; }
+        plugin.getConfig().set(path, next);
+    }
     private void openModifiers(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lМодификаторы");
         String[] keys = {"blind-hunter","free-path","initial-boost","first-contact","second-life"};
@@ -106,7 +139,14 @@ public final class GameListener implements Listener {
             ItemStack item = new ItemStack(icons[i]);
             var meta = item.getItemMeta();
             meta.setDisplayName((enabled ? "§a✓ " : "§c✗ ") + names[i]);
-            meta.setLore(java.util.List.of(enabled ? "§aВключено — нажми, чтобы выключить" : "§7Выключено — нажми, чтобы включить"));
+            String parameter = switch (keys[i]) {
+                case "blind-hunter" -> "Длительность: " + plugin.getConfig().getInt("modifiers.blind-hunter.duration-seconds", 60) + " сек.";
+                case "free-path" -> "Длительность: " + plugin.getConfig().getInt("modifiers.free-path.duration-seconds", 120) + " сек.";
+                case "initial-boost" -> "Длительность: " + plugin.getConfig().getInt("modifiers.initial-boost.duration-seconds", 60) + " сек.";
+                case "first-contact" -> "Дистанция: " + plugin.getConfig().getInt("modifiers.first-contact.distance", 50) + " блоков";
+                default -> "Окно урона: " + plugin.getConfig().getInt("modifiers.second-life.hunter-credit-window-seconds", 60) + " сек.";
+            };
+            meta.setLore(java.util.List.of(enabled ? "§aВключено — ЛКМ выключить" : "§7Выключено — ЛКМ включить", "§dПКМ: изменить параметр", "§7" + parameter));
             item.setItemMeta(meta);
             inv.setItem(10 + i, item);
         }
