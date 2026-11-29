@@ -16,10 +16,11 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы")) return;
+        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
+        if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
         if (title.equals("§5§lОхотник против спидраннера")) {
             if (slot == 10) {
                 Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор цели");
@@ -30,6 +31,8 @@ public final class GameListener implements Listener {
                 inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить 30 минут", "survive"));
                 inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
                 p.openInventory(inv);
+            } else if (slot == 11) {
+                openSettings(p);
             } else if (slot == 12) {
                 Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
                 inv.setItem(11, menuItem(Material.IRON_SWORD, "§dНабор спидраннера", "runner"));
@@ -56,6 +59,29 @@ public final class GameListener implements Listener {
             } else if (slot == 23) {
                 game.setSpawn(p);
             } else if (slot == 16) p.closeInventory();
+        } else if (title.equals("§5§lНастройки матча")) {
+            if (slot == 22) { new GameCommand(plugin, game).openMenu(p); return; }
+            if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
+                p.sendMessage("§cНастройки нельзя менять во время матча."); return;
+            }
+            String path = switch (slot) {
+                case 10 -> "modifiers.blind-hunter.duration-seconds";
+                case 11 -> "modifiers.free-path.duration-seconds";
+                case 12 -> "modifiers.initial-boost.duration-seconds";
+                case 13 -> "modifiers.first-contact.distance";
+                case 14 -> "modifiers.first-contact.glow-seconds";
+                case 15 -> "modifiers.second-life.hunter-credit-window-seconds";
+                case 16 -> "reconnect-timeout-seconds";
+                case 17 -> "goal-survive-seconds";
+                default -> null;
+            };
+            if (path != null) {
+                int step = (slot == 13) ? 10 : (slot == 16 || slot == 17) ? 60 : 15;
+                int value = plugin.getConfig().getInt(path, 60) + step;
+                int max = path.equals("reconnect-timeout-seconds") ? 1800 : path.equals("goal-survive-seconds") ? 7200 : 3600;
+                plugin.getConfig().set(path, value > max ? (path.equals("modifiers.first-contact.distance") ? 10 : 15) : value);
+                plugin.saveConfig(); openSettings(p);
+            }
         } else if (title.equals("§5§lМодификаторы")) {
             if (slot == 22) {
                 Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
@@ -128,6 +154,20 @@ public final class GameListener implements Listener {
         int next = values[0];
         for (int i = 0; i < values.length; i++) if (values[i] == current) { next = values[(i + 1) % values.length]; break; }
         plugin.getConfig().set(path, next);
+    }
+    private void openSettings(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5§lНастройки матча");
+        String[] paths = {"modifiers.blind-hunter.duration-seconds","modifiers.free-path.duration-seconds","modifiers.initial-boost.duration-seconds","modifiers.first-contact.distance","modifiers.first-contact.glow-seconds","modifiers.second-life.hunter-credit-window-seconds","reconnect-timeout-seconds","goal-survive-seconds"};
+        String[] labels = {"Слепой охотник: длительность","Свободный путь: длительность","Начальный буст: длительность","Первый контакт: дистанция","Первый контакт: свечение","Вторая жизнь: окно урона","Ожидание переподключения","Цель: время выживания"};
+        Material[] icons = {Material.COMPASS,Material.NETHER_PORTAL,Material.SUGAR,Material.GLOWSTONE_DUST,Material.GLOW_INK_SAC,Material.TOTEM_OF_UNDYING,Material.CLOCK,Material.CLOCK};
+        for (int i=0;i<paths.length;i++) {
+            int value=plugin.getConfig().getInt(paths[i], i==3?50:60);
+            ItemStack item=new ItemStack(icons[i]); var meta=item.getItemMeta();
+            meta.setDisplayName("§d"+labels[i]);
+            meta.setLore(java.util.List.of("§fТекущее значение: §a"+value+(i==3?" блоков":" сек."),"§7Нажми, чтобы увеличить","§8Изменения сохраняются автоматически"));
+            item.setItemMeta(meta); inv.setItem(10+i,item);
+        }
+        inv.setItem(22,menuItem(Material.ARROW,"§fНазад","back")); p.openInventory(inv);
     }
     private void openModifiers(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lМодификаторы");
