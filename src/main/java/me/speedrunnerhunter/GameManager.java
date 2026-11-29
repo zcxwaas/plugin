@@ -174,6 +174,7 @@ public final class GameManager {
         }
         if (!hasTracker(h)) giveTracker(h);
     }
+    public boolean hasTrackerPublic(Player p) { return hasTracker(p); }
     private boolean hasTracker(Player p) { for (ItemStack item : p.getInventory().getContents()) if (isTracker(item)) return true; return false; }
     public void giveTracker(Player p) {
         ItemStack compass = new ItemStack(Material.COMPASS);
