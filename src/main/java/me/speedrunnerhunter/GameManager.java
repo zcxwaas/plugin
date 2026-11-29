@@ -47,6 +47,8 @@ public final class GameManager {
     private boolean secondLifeUsed;
     private long blindDeadlineAt;
     private long blindRemainingTicks;
+    private UUID lastRunner, lastHunter;
+    private Location lastSpawn;
 
     public enum Role { RUNNER, HUNTER }
     public GameManager(Main plugin) { this.plugin = plugin; this.compassKey = new NamespacedKey(plugin, "hunter_tracker"); }
@@ -348,6 +350,28 @@ public final class GameManager {
         player.setWalkSpeed(0f);
         Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline() && state == State.RUNNING) player.setWalkSpeed(0.2f); }, delay * 20L);
     }
+    public boolean rematch(Player sender) {
+        if (state != State.IDLE || lastRunner == null || lastHunter == null || lastSpawn == null) return false;
+        Player r = Bukkit.getPlayer(lastRunner), h = Bukkit.getPlayer(lastHunter);
+        if (r == null || h == null) return false;
+        spawn = lastSpawn.clone();
+        runner = lastRunner; hunter = lastHunter;
+        roles.clear(); roles.put(runner, Role.RUNNER); roles.put(hunter, Role.HUNTER);
+        state = State.WAITING;
+        return start(sender);
+    }
+    public String statsLine(UUID id) {
+        String path = "stats." + id;
+        return "Матчи: " + plugin.getConfig().getInt(path + ".matches", 0)
+                + " | Победы: " + plugin.getConfig().getInt(path + ".wins", 0)
+                + " | Поражения: " + plugin.getConfig().getInt(path + ".losses", 0);
+    }
+    private void recordStats(UUID id, boolean won) {
+        String path = "stats." + id;
+        plugin.getConfig().set(path + ".matches", plugin.getConfig().getInt(path + ".matches", 0) + 1);
+        String field = won ? "wins" : "losses";
+        plugin.getConfig().set(path + "." + field, plugin.getConfig().getInt(path + "." + field, 0) + 1);
+    }
     public boolean isFreePathBlocked() {
         return state == State.RUNNING && plugin.getConfig().getBoolean("modifiers.free-path.enabled", false)
                 && (System.currentTimeMillis() - startedAt) / 1000L < plugin.getConfig().getLong("modifiers.free-path.duration-seconds", 120);
@@ -356,6 +380,13 @@ public final class GameManager {
     public void hunterRespawn(Player p) { if (state == State.RUNNING && isHunter(p.getUniqueId())) Bukkit.getScheduler().runTaskLater(plugin, () -> giveTracker(p), 2L); }
     public void finish(boolean runnerWon, String message) {
         if (state == State.IDLE) return;
+        if ((state == State.RUNNING || state == State.PAUSED) && runner != null && hunter != null) {
+            lastRunner = runner; lastHunter = hunter;
+            lastSpawn = spawn == null ? null : spawn.clone();
+            recordStats(runner, runnerWon);
+            recordStats(hunter, !runnerWon);
+            plugin.saveConfig();
+        }
         state = State.IDLE;
         if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel(); if (blindTask != null) blindTask.cancel();
         countdownTask = compassTask = scoreboardTask = reconnectTask = blindTask = null;
