@@ -25,11 +25,11 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
             openMenu(player); return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (sub.equals("join") && sender instanceof Player p) { if (!game.join(p)) p.sendMessage("§cCannot join: no waiting match or it is full."); return true; }
+        if (sub.equals("join") && sender instanceof Player p) { if (!game.join(p)) p.sendMessage("§cНе удалось войти: матч не ожидает игроков или уже заполнен."); return true; }
         if (sub.equals("leave") && sender instanceof Player p) { game.leave(p); return true; }
         if (!(sender instanceof Player p) || !p.hasPermission("svh.admin")) { sender.sendMessage("§cYou need svh.admin permission."); return true; }
         switch (sub) {
-            case "create" -> p.sendMessage(game.create(p) ? "§aMatch created." : "§cA match already exists.");
+            case "create" -> p.sendMessage(game.create(p) ? "§aМатч создан." : "§cМатч уже существует.");
             case "setspawn" -> game.setSpawn(p);
             case "loadout" -> {
                 if (args.length < 2) { p.sendMessage("§eИспользование: /svh loadout runner|hunter"); break; }
@@ -39,7 +39,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
             }
             case "goal" -> {
                 if (args.length < 2) {
-                    p.sendMessage("§eCurrent goal: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive");
+                    p.sendMessage("§eТекущая цель: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive");
                     break;
                 }
                 GameManager.Goal goal = switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -50,18 +50,18 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
                     case "survive" -> GameManager.Goal.SURVIVE;
                     default -> null;
                 };
-                p.sendMessage(game.setGoal(goal) ? "§aGoal set: §f" + goal : "§cUnknown goal or match already started.");
+                p.sendMessage(game.setGoal(goal) ? "§aЦель установлена: §f" + goal : "§cНеизвестная цель или матч уже начался.");
             }
-            case "random" -> p.sendMessage(game.randomRoles() ? "§aRoles assigned randomly." : "§cYou need exactly two joined players.");
-            case "start" -> p.sendMessage(game.start(p) ? "§aStarting match..." : "§cNeed two players, assigned roles and a spawn.");
-            case "stop" -> { game.finish(false, "Match stopped by an administrator."); p.sendMessage("§aMatch stopped."); }
-            case "info" -> p.sendMessage("§eState: §f" + game.getState() + " §7| Players: " + (game.getRunner() == null ? "-" : Bukkit.getOfflinePlayer(game.getRunner()).getName()) + " vs " + (game.getHunter() == null ? "-" : Bukkit.getOfflinePlayer(game.getHunter()).getName()));
+            case "random" -> p.sendMessage(game.randomRoles() ? "§aРоли случайно распределены." : "§cДля распределения ролей нужны ровно два игрока.");
+            case "start" -> p.sendMessage(game.start(p) ? "§aЗапускаю матч..." : "§cНужны два игрока, назначенные роли и точка старта.");
+            case "stop" -> { game.finish(false, "Матч остановлен администратором."); p.sendMessage("§aМатч остановлен."); }
+            case "info" -> p.sendMessage("§eСостояние: §f" + game.getState() + " §7| Players: " + (game.getRunner() == null ? "-" : Bukkit.getНе в сетиPlayer(game.getRunner()).getName()) + " vs " + (game.getHunter() == null ? "-" : Bukkit.getНе в сетиPlayer(game.getHunter()).getName()));
             case "runner", "hunter" -> {
-                if (args.length < 2) { p.sendMessage("§cUsage: /svh " + sub + " <player>"); break; }
+                if (args.length < 2) { p.sendMessage("§cИспользование: /svh " + sub + " <player>"); break; }
                 Player target = Bukkit.getPlayerExact(args[1]);
-                if (target == null) { p.sendMessage("§cPlayer not online or not in match."); break; }
+                if (target == null) { p.sendMessage("§cИгрок не в сети или не участвует в матче."); break; }
                 GameManager.Role role = sub.equals("runner") ? GameManager.Role.RUNNER : GameManager.Role.HUNTER;
-                p.sendMessage(game.assign(target, role) ? "§aRole assigned." : "§cCould not assign role. Make sure player joined and match is waiting.");
+                p.sendMessage(game.assign(target, role) ? "§aРоль назначена." : "§cНе удалось назначить роль. Убедись, что игрок вошёл в ожидающий матч.");
             }
             default -> help(sender);
         }
@@ -77,6 +77,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     public void openMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
         inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
+        inv.setItem(11, item(Material.REPEATER, "§dНастройки матча", "§7Настроить время и параметры модификаторов"));
         inv.setItem(12, item(Material.CHEST, "§dСтартовые наборы", "§7Редактор наборов для обеих ролей"));
         inv.setItem(13, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
         inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
