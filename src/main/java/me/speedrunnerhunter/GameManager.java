@@ -259,7 +259,7 @@ public final class GameManager {
     }
     public void applyLoadout(Player player, Role role) {
         String key = role.name().toLowerCase(Locale.ROOT);
-        if (!plugin.getConfig().getBoolean("loadouts." + key + ".enabled", true)) return;
+        if (!plugin.getConfig().getBoolean("loadout-delivery." + key + ".enabled", true)) return;
         List<?> items = plugin.getConfig().getList("loadouts." + key);
         if (items == null) return;
         player.getInventory().clear();
