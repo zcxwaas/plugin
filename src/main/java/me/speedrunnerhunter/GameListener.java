@@ -86,9 +86,20 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onDeath(PlayerDeathEvent e) {
         e.getDrops().removeIf(game::isTracker);
-        if (game.isRunner(e.getEntity().getUniqueId())) game.runnerDied();
+        if (game.isRunner(e.getEntity().getUniqueId()) && game.handleRunnerDeath(e.getEntity())) {
+            boolean keep = plugin.getConfig().getBoolean("modifiers.second-life.keep-inventory", true);
+            e.setKeepInventory(keep);
+            if (keep) e.getDrops().clear();
+            e.setDroppedExp(0);
+        }
     }
-    @EventHandler public void onRespawn(PlayerRespawnEvent e) { game.hunterRespawn(e.getPlayer()); }
+    @EventHandler public void onRespawn(PlayerRespawnEvent e) {
+        if (game.isRunner(e.getPlayer().getUniqueId()) && game.getState() == GameManager.State.RUNNING) {
+            org.bukkit.Location spawn = game.getMatchSpawn();
+            if (spawn != null) e.setRespawnLocation(spawn);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> game.runnerRespawn(e.getPlayer()), 1L);
+        } else game.hunterRespawn(e.getPlayer());
+    }
     @EventHandler public void onTargetDeath(EntityDeathEvent e) {
         if (e.getEntity().getKiller() != null) game.targetKilled(e.getEntityType(), e.getEntity().getKiller());
     }
@@ -123,8 +134,17 @@ public final class GameListener implements Listener {
     }
     @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player victim)) return;
-        if (game.isParticipant(victim.getUniqueId()) && e.getDamager() instanceof Player attacker
-                && !game.isParticipant(attacker.getUniqueId())) e.setCancelled(true);
+        if (e.getDamager() instanceof Player attacker) {
+            game.recordHunterHit(attacker, victim);
+            if (game.isParticipant(victim.getUniqueId()) && !game.isParticipant(attacker.getUniqueId())) e.setCancelled(true);
+        }
+    }
+    @EventHandler public void onPortal(PlayerPortalEvent e) {
+        if (!game.isHunter(e.getPlayer().getUniqueId()) || !game.isFreePathBlocked() || e.getTo() == null) return;
+        if (e.getTo().getWorld() != null && e.getTo().getWorld().getEnvironment() == org.bukkit.World.Environment.NETHER) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage("§cОхотник пока не может войти в Незер!");
+        }
     }
     @EventHandler public void onMove(PlayerMoveEvent e) {
         if (game.getState() != GameManager.State.COUNTDOWN) return;
