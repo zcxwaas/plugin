@@ -35,8 +35,12 @@ public final class GameListener implements Listener {
                 openSettings(p);
             } else if (slot == 12) {
                 Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
-                inv.setItem(11, menuItem(Material.IRON_SWORD, "§dНабор спидраннера", "runner"));
-                inv.setItem(15, menuItem(Material.SHIELD, "§dНабор охотника", "hunter"));
+                inv.setItem(11, menuItem(Material.IRON_SWORD, "§dРедактор набора спидраннера", "runner"));
+                inv.setItem(12, menuItem(plugin.getConfig().getBoolean("loadouts.runner.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                        "§dВыдача спидраннеру: " + (plugin.getConfig().getBoolean("loadouts.runner.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+                inv.setItem(15, menuItem(Material.SHIELD, "§dРедактор набора охотника", "hunter"));
+                inv.setItem(14, menuItem(plugin.getConfig().getBoolean("loadouts.hunter.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                        "§dВыдача охотнику: " + (plugin.getConfig().getBoolean("loadouts.hunter.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
                 p.openInventory(inv);
             } else if (slot == 14) {
                 openModifiers(p);
@@ -110,6 +114,21 @@ public final class GameListener implements Listener {
                 openModifiers(p);
             }
         } else if (title.equals("§5Выбор набора")) {
+            if (slot == 12 || slot == 14) {
+                String roleKey = slot == 12 ? "runner" : "hunter";
+                String enabledPath = "loadouts." + roleKey + ".enabled";
+                plugin.getConfig().set(enabledPath, !plugin.getConfig().getBoolean(enabledPath, true));
+                plugin.saveConfig();
+                Inventory selection = Bukkit.createInventory(null, 27, "§5Выбор набора");
+                selection.setItem(11, menuItem(Material.IRON_SWORD, "§dРедактор набора спидраннера", "runner"));
+                selection.setItem(12, menuItem(plugin.getConfig().getBoolean("loadouts.runner.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                        "§dВыдача спидраннеру: " + (plugin.getConfig().getBoolean("loadouts.runner.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+                selection.setItem(15, menuItem(Material.SHIELD, "§dРедактор набора охотника", "hunter"));
+                selection.setItem(14, menuItem(plugin.getConfig().getBoolean("loadouts.hunter.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                        "§dВыдача охотнику: " + (plugin.getConfig().getBoolean("loadouts.hunter.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+                p.openInventory(selection);
+                return;
+            }
             GameManager.Role role = slot == 11 ? GameManager.Role.RUNNER : slot == 15 ? GameManager.Role.HUNTER : null;
             if (role != null) {
                 String key = role.name().toLowerCase(java.util.Locale.ROOT);
