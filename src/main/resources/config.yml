@@ -3,3 +3,6 @@ compass-update-ticks: 10
 scoreboard-update-ticks: 20
 messages:
   prefix: '&8[&cSvH&8] &r'
+
+reconnect-timeout-seconds: 300
+goal-survive-seconds: 1800
