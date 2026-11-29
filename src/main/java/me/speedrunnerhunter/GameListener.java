@@ -39,6 +39,19 @@ public final class GameListener implements Listener {
                 openModifiers(p);
             } else if (slot == 16) p.closeInventory();
         } else if (title.equals("§5§lМодификаторы")) {
+            if (slot == 22) {
+                Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
+                inv.setItem(10, menuItem(Material.COMPASS, "§dВыбрать цель", "goal"));
+                inv.setItem(12, menuItem(Material.CHEST, "§dСтартовые наборы", "loadouts"));
+                inv.setItem(14, menuItem(Material.REDSTONE, "§dМодификаторы", "modifiers"));
+                inv.setItem(16, menuItem(Material.BARRIER, "§cЗакрыть", "close"));
+                p.openInventory(inv);
+                return;
+            }
+            if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
+                p.sendMessage("§cМодификаторы нельзя менять во время матча.");
+                return;
+            }
             String key = switch (slot) {
                 case 10 -> "blind-hunter"; case 11 -> "free-path"; case 12 -> "initial-boost"; case 13 -> "first-contact"; case 14 -> "second-life"; default -> null;
             };
