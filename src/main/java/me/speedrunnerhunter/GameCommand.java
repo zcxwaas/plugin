@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.Inventory;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -23,6 +24,12 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "create" -> p.sendMessage(game.create(p) ? "§aMatch created." : "§cA match already exists.");
             case "setspawn" -> game.setSpawn(p);
+            case "loadout" -> {
+                if (args.length < 2) { p.sendMessage("§eИспользование: /svh loadout runner|hunter"); break; }
+                GameManager.Role role = args[1].equalsIgnoreCase("runner") ? GameManager.Role.RUNNER : args[1].equalsIgnoreCase("hunter") ? GameManager.Role.HUNTER : null;
+                if (role == null) { p.sendMessage("§cВыбери runner или hunter."); break; }
+                openLoadout(p, role);
+            }
             case "goal" -> {
                 if (args.length < 2) {
                     p.sendMessage("§eCurrent goal: §f" + game.getGoal() + " §7| Options: dragon, wither, elytra, guardian, survive");
@@ -53,6 +60,13 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         }
         return true;
     }
+    private void openLoadout(Player p, GameManager.Role role) {
+        String key = role.name().toLowerCase(Locale.ROOT);
+        Inventory inv = Bukkit.createInventory(null, 54, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+        List<?> saved = plugin.getConfig().getList("loadouts." + key);
+        if (saved != null) for (int i = 0; i < Math.min(54, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+        p.openInventory(inv);
+    }
     public void openMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
         inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
@@ -77,7 +91,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     }
     private void help(CommandSender s) {
         s.sendMessage("§c§lSpeedrunnerVsHunter §7Commands:");
-        s.sendMessage("§e/svh menu, create, join, leave, setspawn, random, start, stop, info");
+        s.sendMessage("§e/svh menu, loadout <runner|hunter>, create, join, leave, setspawn, random, start, stop, info");
         s.sendMessage("§e/svh runner <player> | /svh hunter <player>");
         s.sendMessage("§e/svh goal <dragon|wither|elytra|guardian|survive>");
     }
