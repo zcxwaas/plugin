@@ -258,8 +258,11 @@ public final class GameManager {
         plugin.saveConfig();
     }
     public void applyLoadout(Player player, Role role) {
-        List<?> items = plugin.getConfig().getList("loadouts." + role.name().toLowerCase(Locale.ROOT));
+        String key = role.name().toLowerCase(Locale.ROOT);
+        if (!plugin.getConfig().getBoolean("loadouts." + key + ".enabled", true)) return;
+        List<?> items = plugin.getConfig().getList("loadouts." + key);
         if (items == null) return;
+        player.getInventory().clear();
         for (int slot = 0; slot < Math.min(items.size(), 36); slot++) {
             Object value = items.get(slot);
             if (!(value instanceof ItemStack item) || item.getType() == Material.AIR) continue;
@@ -347,8 +350,13 @@ public final class GameManager {
         if (state != State.RUNNING || !isRunner(player.getUniqueId())) return;
         if (spawn != null) player.teleport(spawn);
         int delay = Math.max(0, plugin.getConfig().getInt("modifiers.second-life.respawn-delay-seconds", 3));
+        float previousWalkSpeed = player.getWalkSpeed();
         player.setWalkSpeed(0f);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline() && state == State.RUNNING) player.setWalkSpeed(0.2f); }, delay * 20L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline() && state == State.RUNNING && isRunner(player.getUniqueId())) {
+                player.setWalkSpeed(previousWalkSpeed);
+            }
+        }, delay * 20L);
     }
     public boolean rematch(Player sender) {
         if (state != State.IDLE || lastRunner == null || lastHunter == null || lastSpawn == null) return false;
