@@ -129,8 +129,9 @@ public final class GameManager {
         state = State.RUNNING; startedAt = System.currentTimeMillis();
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
         if (r == null || h == null) { finish(r != null, "A player disconnected. Match ended."); return; }
-        giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName());
-        r.sendTitle("§aRUN!", "§fKill the Ender Dragon", 5, 40, 10);
+        resetAdvancements(r); resetAdvancements(h);
+        giveTracker(h); broadcast("§aGO! §fSpeedrunner: §a" + r.getName() + " §f| Hunter: §c" + h.getName() + " §7| Goal: §e" + goal.name());
+        r.sendTitle("§aRUN!", "§fGoal: " + goalDescription(), 5, 40, 10);
         h.sendTitle("§cHUNT!", "§fFind and kill the Speedrunner", 5, 40, 10);
         bossBar = Bukkit.createBossBar("§cSPEEDRUNNER VS HUNTER", BarColor.RED, BarStyle.SOLID);
         bossBar.setProgress(1.0);
