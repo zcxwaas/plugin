@@ -83,6 +83,8 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
         inv.setItem(15, item(Material.NETHER_STAR, "§dО плагине", "§7created by awgust / auvss"));
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
+        inv.setItem(17, item(Material.BOOK, "§dСтатистика", "§7Твоя статистика матчей"));
+        inv.setItem(24, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
         inv.setItem(18, item(Material.PLAYER_HEAD, "§dПрисоединиться", "§7Войти в ожидающий матч"));
         inv.setItem(19, item(Material.EMERALD, "§aСоздать игру", "§7Создать новую игру"));
         inv.setItem(20, item(Material.SPYGLASS, "§dСлучайные роли", "§7Назначить роли двум игрокам"));
@@ -114,7 +116,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         s.sendMessage("§8created by awgust / auvss");
     }
     @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
-        if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","loadout","menu","info","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
+        if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","loadout","menu","info","stats","rematch","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && (args[0].equalsIgnoreCase("runner") || args[0].equalsIgnoreCase("hunter"))) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("goal")) return Arrays.asList("dragon","wither","elytra","guardian","survive").stream().filter(x -> x.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         return Collections.emptyList();
