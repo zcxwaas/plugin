@@ -17,7 +17,13 @@ jobs:
           distribution: temurin
           cache: maven
       - name: Build with Maven
-        run: mvn -B package
+        run: |
+          for attempt in 1 2 3; do
+            mvn -B package && exit 0
+            echo "Maven build failed (attempt $attempt); retrying..."
+            sleep 20
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: SpeedrunnerVsHunter
