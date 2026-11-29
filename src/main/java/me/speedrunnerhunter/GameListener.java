@@ -158,6 +158,11 @@ public final class GameListener implements Listener {
         if (game.isTracker(cursor) && e.getClickedInventory() != null && e.getClickedInventory() != p.getInventory()) {
             e.setCancelled(true); return;
         }
+        if (e.getClick() == ClickType.NUMBER_KEY && e.getClickedInventory() != null && e.getClickedInventory() != p.getInventory()) {
+            ItemStack hotbar = p.getInventory().getItem(e.getHotbarButton());
+            if (game.isTracker(hotbar)) { e.setCancelled(true); return; }
+        }
+        if (e.getClickedInventory() == null && game.isTracker(cursor)) { e.setCancelled(true); return; }
         if (game.isTracker(current) && e.isShiftClick()) e.setCancelled(true);
         if (game.isTracker(cursor) && e.getAction() == InventoryAction.COLLECT_TO_CURSOR) e.setCancelled(true);
     }
