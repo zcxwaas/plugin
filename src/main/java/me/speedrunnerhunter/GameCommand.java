@@ -7,7 +7,6 @@ import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.Inventory;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -70,7 +69,8 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     public void openMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
         inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
-        inv.setItem(12, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
+        inv.setItem(12, item(Material.CHEST, "§dСтартовые наборы", "§7Редактор наборов для обеих ролей"));
+        inv.setItem(13, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
         inv.setItem(14, item(Material.NETHER_STAR, "§dИнформация", "§7Цель: " + game.getGoal()));
         inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         p.openInventory(inv);
@@ -96,7 +96,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         s.sendMessage("§e/svh goal <dragon|wither|elytra|guardian|survive>");
     }
     @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
-        if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","info","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
+        if (args.length == 1) return Arrays.asList("create","join","leave","start","stop","random","runner","hunter","setspawn","goal","loadout","menu","info","help").stream().filter(x -> x.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && (args[0].equalsIgnoreCase("runner") || args[0].equalsIgnoreCase("hunter"))) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("goal")) return Arrays.asList("dragon","wither","elytra","guardian","survive").stream().filter(x -> x.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         return Collections.emptyList();
