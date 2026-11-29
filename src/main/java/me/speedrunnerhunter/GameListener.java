@@ -17,7 +17,7 @@ public final class GameListener implements Listener {
         if (game.isRunner(e.getEntity().getUniqueId())) game.runnerDied();
     }
     @EventHandler public void onRespawn(PlayerRespawnEvent e) { game.hunterRespawn(e.getPlayer()); }
-    @EventHandler public void onDragonDeath(EntityDeathEvent e) { if (e.getEntity() instanceof EnderDragon && e.getEntity().getKiller() != null) game.dragonKilled(e.getEntity().getKiller()); }
+    @EventHandler public void onDragonDeath(EntityDeathEvent e) { if (e.getEntity().getKiller() != null) game.targetKilled(e.getEntityType(), e.getEntity().getKiller()); }
     @EventHandler public void onDrop(PlayerDropItemEvent e) { if (game.isTracker(e.getItemDrop().getItemStack())) e.setCancelled(true); }
     @EventHandler public void onClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p) || !game.isHunter(p.getUniqueId())) return;
