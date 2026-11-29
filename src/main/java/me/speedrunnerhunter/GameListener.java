@@ -16,11 +16,11 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lSpeedrunner vs Hunter") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы")) return;
+        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
-        if (title.equals("§5§lSpeedrunner vs Hunter")) {
+        if (title.equals("§5§lОхотник против спидраннера")) {
             if (slot == 10) {
                 Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор цели");
                 inv.setItem(10, menuItem(Material.DRAGON_HEAD, "§dУбить Эндер-дракона", "dragon"));
@@ -37,10 +37,16 @@ public final class GameListener implements Listener {
                 p.openInventory(inv);
             } else if (slot == 14) {
                 openModifiers(p);
+            } else if (slot == 15) {
+                p.sendMessage("§d§lОхотник против спидраннера §7— версия 2.0.0");
+                p.sendMessage("§7Выбирай цель, наборы и модификаторы перед стартом матча.");
+                p.sendMessage("§8created by awgust / auvss");
+            } else if (slot == 13) {
+                p.sendMessage("§dСостояние матча: §f" + game.getState() + " §7| Цель: §f" + game.getGoal());
             } else if (slot == 16) p.closeInventory();
         } else if (title.equals("§5§lМодификаторы")) {
             if (slot == 22) {
-                Inventory inv = Bukkit.createInventory(null, 27, "§5§lSpeedrunner vs Hunter");
+                Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
                 inv.setItem(10, menuItem(Material.COMPASS, "§dВыбрать цель", "goal"));
                 inv.setItem(12, menuItem(Material.CHEST, "§dСтартовые наборы", "loadouts"));
                 inv.setItem(14, menuItem(Material.REDSTONE, "§dМодификаторы", "modifiers"));
@@ -65,14 +71,14 @@ public final class GameListener implements Listener {
             GameManager.Role role = slot == 11 ? GameManager.Role.RUNNER : slot == 15 ? GameManager.Role.HUNTER : null;
             if (role != null) {
                 String key = role.name().toLowerCase(java.util.Locale.ROOT);
-                Inventory inv = Bukkit.createInventory(null, 54, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+                Inventory inv = Bukkit.createInventory(null, 36, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
                 java.util.List<?> saved = plugin.getConfig().getList("loadouts." + key);
-                if (saved != null) for (int i = 0; i < Math.min(54, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+                if (saved != null) for (int i = 0; i < Math.min(36, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
                 p.openInventory(inv);
             }
         } else {
             if (slot == 22) {
-                p.closeInventory();
+                new GameCommand(plugin, game).openMenu(p);
                 return;
             }
             GameManager.Goal goal = switch (slot) {
@@ -181,7 +187,11 @@ public final class GameListener implements Listener {
     }
     @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player victim)) return;
-        if (e.getDamager() instanceof Player attacker) {
+        Player attacker = null;
+        if (e.getDamager() instanceof Player direct) attacker = direct;
+        else if (e.getDamager() instanceof org.bukkit.entity.Projectile projectile
+                && projectile.getShooter() instanceof Player shooter) attacker = shooter;
+        if (attacker != null) {
             game.recordHunterHit(attacker, victim);
             if (game.isParticipant(victim.getUniqueId()) && !game.isParticipant(attacker.getUniqueId())) e.setCancelled(true);
         }
