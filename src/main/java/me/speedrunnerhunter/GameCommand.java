@@ -103,7 +103,7 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(11, item(Material.WITHER_SKELETON_SKULL, "§dУбить Иссушителя", "§7Цель: wither"));
         inv.setItem(12, item(Material.ELYTRA, "§dПолучить элитры", "§7Цель: elytra"));
         inv.setItem(13, item(Material.PRISMARINE_SHARD, "§dУбить Древнего стража", "§7Цель: guardian"));
-        inv.setItem(14, item(Material.CLOCK, "§dВыжить 30 минут", "§7Цель: survive"));
+        inv.setItem(14, item(Material.CLOCK, "§dВыжить " + (plugin.getConfig().getInt("goal-survive-seconds", 1800) / 60) + " мин.", "§7Цель: survive"));
         inv.setItem(22, item(Material.ARROW, "§fНазад", "§7Вернуться в меню"));
         p.openInventory(inv);
     }
