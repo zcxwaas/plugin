@@ -23,6 +23,10 @@ public final class GameListener implements Listener {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
         if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
+        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !p.hasPermission("svh.admin") && slot != 12 && slot != 42) {
+            p.sendMessage("§cУправлять настройками матча может только администратор.");
+            return;
+        }
         if (title.equals("§0§l⚔ SvH §8/ §5Панель управления")) {
             switch (slot) {
                 case 10 -> {
