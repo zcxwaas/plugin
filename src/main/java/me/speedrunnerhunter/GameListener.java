@@ -338,7 +338,12 @@ public final class GameListener implements Listener {
             if (game.isTracker(hotbar)) { e.setCancelled(true); return; }
         }
         if (e.getClickedInventory() == null && game.isTracker(cursor)) { e.setCancelled(true); return; }
-        if (game.isTracker(current) && e.isShiftClick()) e.setCancelled(true);
+        if (game.isTracker(current) && e.isShiftClick()
+                && e.getView().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) {
+            // Разрешаем сортировку компаса внутри собственного инвентаря,
+            // но запрещаем shift-click перенос в сундуки и другие контейнеры.
+            e.setCancelled(true);
+        }
         if (game.isTracker(cursor) && e.getAction() == InventoryAction.COLLECT_TO_CURSOR) e.setCancelled(true);
     }
     @EventHandler public void onDrag(InventoryDragEvent e) {
