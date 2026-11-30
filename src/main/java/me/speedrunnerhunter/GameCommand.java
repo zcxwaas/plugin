@@ -77,23 +77,24 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         p.openInventory(inv);
     }
     public void openMenu(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, "§5§lОхотник против спидраннера");
-        inv.setItem(10, item(Material.COMPASS, "§dВыбрать цель", "§7Настроить условие победы"));
-        inv.setItem(11, item(Material.REPEATER, "§dНастройки матча", "§7Настроить время и параметры модификаторов"));
-        inv.setItem(12, item(Material.CHEST, "§dСтартовые наборы", "§7Редактор наборов для обеих ролей"));
-        inv.setItem(13, item(Material.CLOCK, "§dТекущая игра", "§7Состояние: " + game.getState()));
-        inv.setItem(14, item(Material.REDSTONE, "§dМодификаторы", "§7Включить и выключить правила матча"));
-        inv.setItem(15, item(Material.NETHER_STAR, "§dО плагине", "§7created by awgust / auvss"));
-        inv.setItem(16, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
-        inv.setItem(17, item(Material.BOOK, "§dСтатистика", "§7Твоя статистика матчей"));
-        inv.setItem(24, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
-        inv.setItem(25, item(Material.PLAYER_HEAD, "§dНазначить роли", "§7Выбрать спидраннера и охотника"));
-        inv.setItem(18, item(Material.PLAYER_HEAD, "§dПрисоединиться", "§7Войти в ожидающий матч"));
-        inv.setItem(19, item(Material.EMERALD, "§aСоздать игру", "§7Создать новую игру"));
-        inv.setItem(20, item(Material.SPYGLASS, "§dСлучайные роли", "§7Назначить роли двум игрокам"));
-        inv.setItem(21, item(Material.LIME_DYE, "§aНачать матч", "§7Запустить отсчёт"));
-        inv.setItem(22, item(Material.REDSTONE_BLOCK, "§cОстановить матч", "§7Завершить текущую игру"));
-        inv.setItem(23, item(Material.RESPAWN_ANCHOR, "§dТочка возрождения", "§7Сохранить текущую позицию"));
+        Inventory inv = Bukkit.createInventory(null, 45, "§0§l⚔ SvH §8/ §5Панель управления");
+        ItemStack filler = item(Material.BLACK_STAINED_GLASS_PANE, "§0 ", " ");
+        for (int i = 0; i < 45; i++) inv.setItem(i, filler);
+        inv.setItem(4, item(Material.NETHER_STAR, "§d§lОХОТНИК ПРОТИВ СПИДРАННЕРА",
+                "§7Матч 1 на 1 • Версия 2.0.0"));
+        inv.setItem(10, item(Material.EMERALD, "§a§lСоздать игру", "§7Создать матч и подготовить игроков"));
+        inv.setItem(12, item(Material.PLAYER_HEAD, "§bПрисоединиться", "§7Войти в ожидающий матч"));
+        inv.setItem(14, item(Material.PLAYER_HEAD, "§dНазначить роли", "§7Выбрать спидраннера и охотника"));
+        inv.setItem(16, item(Material.LIME_DYE, "§a§lНачать матч", "§7Запустить подготовленный матч"));
+        inv.setItem(20, item(Material.CHEST, "§dСтартовые наборы", "§7Настроить предметы обеих ролей"));
+        inv.setItem(22, item(Material.ENCHANTED_BOOK, "§5§lМодификаторы", "§7Ровно пять дополнительных правил"));
+        inv.setItem(24, item(Material.REPEATER, "§dНастройки матча", "§7Цель, фора и параметры"));
+        inv.setItem(28, item(Material.BOOK, "§dСтатистика", "§7Победы и поражения игроков"));
+        inv.setItem(30, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
+        inv.setItem(32, item(Material.COMPASS, "§dТекущая игра", "§7Состояние и назначенные роли"));
+        inv.setItem(34, item(Material.REDSTONE_BLOCK, "§cОстановить матч", "§7Завершить текущую игру"));
+        inv.setItem(40, item(Material.RESPAWN_ANCHOR, "§dТочка старта", "§7Сохранить место начала матча"));
+        inv.setItem(42, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         p.openInventory(inv);
     }
     public void openGoals(Player p) {
