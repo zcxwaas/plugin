@@ -73,6 +73,7 @@ public final class GameListener implements Listener {
                 case 16 -> "reconnect-timeout-seconds";
                 case 17 -> "goal-survive-seconds";
                 case 18 -> "modifiers.second-life.respawn-delay-seconds";
+                case 19 -> "hunter-release-delay-seconds";
                 default -> null;
             };
             if (path != null) {
