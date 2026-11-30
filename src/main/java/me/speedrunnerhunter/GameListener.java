@@ -284,9 +284,11 @@ public final class GameListener implements Listener {
         e.getDrops().removeIf(game::isTracker);
         if (game.isRunner(e.getEntity().getUniqueId()) && game.handleRunnerDeath(e.getEntity())) {
             boolean keep = plugin.getConfig().getBoolean("modifiers.second-life.keep-inventory", true);
+            boolean keepExperience = plugin.getConfig().getBoolean("modifiers.second-life.keep-experience", true);
             e.setKeepInventory(keep);
             if (keep) e.getDrops().clear();
-            e.setDroppedExp(0);
+            e.setKeepLevel(keepExperience);
+            if (keepExperience) e.setDroppedExp(0);
         }
     }
     @EventHandler public void onRespawn(PlayerRespawnEvent e) {
