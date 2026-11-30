@@ -246,6 +246,10 @@ public final class GameListener implements Listener {
             meta.setLore(java.util.List.of("§fТекущее значение: §a"+value+(i==3?" блоков":" сек."),"§7Нажми, чтобы увеличить","§8Изменения сохраняются автоматически"));
             item.setItemMeta(meta); inv.setItem(10+i,item);
         }
+        inv.setItem(18, menuItem(Material.TOTEM_OF_UNDYING, "§dВторая жизнь: задержка возрождения",
+                plugin.getConfig().getInt("modifiers.second-life.respawn-delay-seconds", 3) + " сек. — нажми, чтобы увеличить"));
+        inv.setItem(19, menuItem(Material.FEATHER, "§dФора спидраннера",
+                plugin.getConfig().getInt("hunter-release-delay-seconds", 60) + " сек. — охотник не может двигаться"));
         inv.setItem(22,menuItem(Material.ARROW,"§fНазад","back")); p.openInventory(inv);
     }
     private void openModifiers(Player p) {
