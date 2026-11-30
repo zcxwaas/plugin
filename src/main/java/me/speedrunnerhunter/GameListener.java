@@ -39,7 +39,8 @@ public final class GameListener implements Listener {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
         if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
-        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !p.hasPermission("svh.admin") && slot != 12 && slot != 42) {
+        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !p.hasPermission("svh.admin")
+                && slot != 12 && slot != 22 && slot != 24 && slot != 42) {
             p.sendMessage("§cУправлять настройками матча может только администратор.");
             return;
         }
@@ -76,6 +77,10 @@ public final class GameListener implements Listener {
             }
         } else if (title.equals("§5§lНастройки матча")) {
             if (slot == 22) { new GameCommand(plugin, game).openMenu(p); return; }
+            if (!p.hasPermission("svh.admin")) {
+                p.sendMessage("§cИзменять настройки матча может только администратор.");
+                return;
+            }
             if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
                 p.sendMessage("§cНастройки нельзя менять во время матча."); return;
             }
@@ -104,6 +109,10 @@ public final class GameListener implements Listener {
                 new GameCommand(plugin, game).openMenu(p);
                 return;
             }
+            if (!p.hasPermission("svh.admin")) {
+                p.sendMessage("§cИзменять модификаторы может только администратор.");
+                return;
+            }
             if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
                 p.sendMessage("§cМодификаторы нельзя менять во время матча.");
                 return;
@@ -123,6 +132,10 @@ public final class GameListener implements Listener {
                 openModifiers(p);
             }
         } else if (title.equals("§5Выбор набора")) {
+            if (slot == 22) {
+                new GameCommand(plugin, game).openMenu(p);
+                return;
+            }
             if (slot == 12 || slot == 14) {
                 String roleKey = slot == 12 ? "runner" : "hunter";
                 String enabledPath = "loadout-delivery." + roleKey + ".enabled";
