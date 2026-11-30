@@ -41,6 +41,10 @@ public final class GameManager {
     private BukkitTask reconnectTask;
     private boolean disconnectedRunner;
     private BukkitTask blindTask;
+    private BukkitTask hunterReleaseTask;
+    private boolean hunterReleased = true;
+    private long hunterReleaseDeadlineAt;
+    private long hunterReleaseRemainingTicks;
     private boolean firstContactTriggered;
     private long runnerLastHunterHitAt;
     private boolean hunterBlind;
@@ -109,6 +113,11 @@ public final class GameManager {
         if (countdownTask != null) { countdownTask.cancel(); countdownTask = null; }
         if (compassTask != null) { compassTask.cancel(); compassTask = null; }
         if (scoreboardTask != null) { scoreboardTask.cancel(); scoreboardTask = null; }
+        if (hunterReleaseTask != null) {
+            hunterReleaseTask.cancel();
+            hunterReleaseTask = null;
+            hunterReleaseRemainingTicks = Math.max(0L, (hunterReleaseDeadlineAt - System.currentTimeMillis()) / 50L);
+        }
         if (blindTask != null) {
             blindTask.cancel();
             blindTask = null;
@@ -130,6 +139,7 @@ public final class GameManager {
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
         if (isHunter(player.getUniqueId())) giveTracker(player);
         if (hunterBlind && blindRemainingTicks > 0) scheduleBlindTask(blindRemainingTicks);
+        if (!hunterReleased && hunterReleaseRemainingTicks > 0) scheduleHunterRelease(hunterReleaseRemainingTicks);
     }
     public void setSpawn(Player player) {
         if (state == State.RUNNING || state == State.COUNTDOWN) { player.sendMessage(msg("Нельзя менять точку старта во время матча.")); return; }
@@ -182,6 +192,10 @@ public final class GameManager {
         return true;
     }
     private void begin() {
+        int releaseDelay = Math.max(0, plugin.getConfig().getInt("hunter-release-delay-seconds", 60));
+        hunterReleased = releaseDelay == 0;
+        hunterReleaseRemainingTicks = releaseDelay * 20L;
+        if (!hunterReleased) scheduleHunterRelease(hunterReleaseRemainingTicks);
         state = State.RUNNING; startedAt = System.currentTimeMillis();
         Player r = Bukkit.getPlayer(runner), h = Bukkit.getPlayer(hunter);
         if (r == null || h == null) { finish(r != null, "Игрок отключился. Матч завершён."); return; }
@@ -207,6 +221,24 @@ public final class GameManager {
         compassTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateCompass, 1L, Math.max(1, plugin.getConfig().getLong("compass-update-ticks", 10)));
         scoreboardTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateScoreboards, 1L, Math.max(1, plugin.getConfig().getLong("scoreboard-update-ticks", 20)));
     }
+    private void scheduleHunterRelease(long ticks) {
+        hunterReleaseRemainingTicks = Math.max(0L, ticks);
+        hunterReleaseDeadlineAt = System.currentTimeMillis() + hunterReleaseRemainingTicks * 50L;
+        if (hunterReleaseTask != null) hunterReleaseTask.cancel();
+        hunterReleaseTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (state == State.RUNNING) {
+                hunterReleased = true;
+                hunterReleaseRemainingTicks = 0L;
+                Player h = Bukkit.getPlayer(hunter);
+                if (h != null) h.sendMessage(msg("Фора закончилась. Теперь можешь двигаться!"));
+                broadcast("§cОхотник теперь может двигаться!");
+            }
+        }, hunterReleaseRemainingTicks);
+    }
+    public boolean isHunterMovementLocked(UUID id) {
+        return state == State.RUNNING && isHunter(id) && !hunterReleased;
+    }
+
     private void scheduleBlindTask(long ticks) {
         blindRemainingTicks = Math.max(0L, ticks);
         blindDeadlineAt = System.currentTimeMillis() + blindRemainingTicks * 50L;
@@ -408,6 +440,8 @@ public final class GameManager {
         state = State.IDLE;
         if (countdownTask != null) countdownTask.cancel(); if (compassTask != null) compassTask.cancel(); if (scoreboardTask != null) scoreboardTask.cancel(); if (reconnectTask != null) reconnectTask.cancel(); if (blindTask != null) blindTask.cancel();
         countdownTask = compassTask = scoreboardTask = reconnectTask = blindTask = null;
+        if (hunterReleaseTask != null) hunterReleaseTask.cancel();
+        hunterReleaseTask = null; hunterReleased = true; hunterReleaseRemainingTicks = 0L; hunterReleaseDeadlineAt = 0L;
         hunterBlind = false; blindRemainingTicks = 0L; blindDeadlineAt = 0L;
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         broadcast(message);
