@@ -25,7 +25,12 @@ public final class GameListener implements Listener {
         if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
         if (title.equals("§0§l⚔ SvH §8/ §5Панель управления")) {
             switch (slot) {
-                case 10 -> p.sendMessage(game.create(p) ? "§aИгра создана. Второй игрок может присоединиться через меню." : "§cСначала заверши текущую игру.");
+                case 10 -> {
+                    if (game.create(p)) {
+                        game.join(p);
+                        p.sendMessage("§aМатч создан. Ты автоматически присоединился; пригласи друга нажать «Присоединиться».");
+                    } else p.sendMessage("§cСначала заверши текущую игру.");
+                }
                 case 12 -> p.sendMessage(game.join(p) ? "§aТы присоединился к матчу." : "§cСейчас нельзя присоединиться.");
                 case 14 -> openRolePicker(p);
                 case 16 -> p.sendMessage(game.start(p) ? "§aМатч запускается!" : "§cПроверь игроков, роли и точку старта.");
@@ -40,10 +45,11 @@ public final class GameListener implements Listener {
                 }
                 case 22 -> openModifiers(p);
                 case 24 -> openSettings(p);
-                case 28 -> openStats(p);
-                case 30 -> p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
-                case 32 -> openMatchInfo(p);
-                case 34 -> game.finish(false, "§cМатч остановлен администратором.");
+                case 28 -> new GameCommand(plugin, game).openGoals(p);
+                case 30 -> openStats(p);
+                case 32 -> p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
+                case 34 -> openMatchInfo(p);
+                case 36 -> game.finish(false, "§cМатч остановлен администратором.");
                 case 40 -> game.setSpawn(p);
                 case 42 -> p.closeInventory();
                 default -> { }
