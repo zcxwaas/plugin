@@ -368,8 +368,15 @@ public final class GameListener implements Listener {
         }
     }
     @EventHandler public void onMove(PlayerMoveEvent e) {
-        if (game.getState() != GameManager.State.COUNTDOWN) return;
-        if (e.getTo() != null && (e.getFrom().getX() != e.getTo().getX() || e.getFrom().getZ() != e.getTo().getZ()))
-            e.setTo(e.getFrom().setDirection(e.getTo().getDirection()));
+        if (e.getTo() == null) return;
+        if (game.getState() == GameManager.State.COUNTDOWN
+                || game.isHunterMovementLocked(e.getPlayer().getUniqueId())) {
+            if (e.getFrom().getX() != e.getTo().getX()
+                    || e.getFrom().getY() != e.getTo().getY()
+                    || e.getFrom().getZ() != e.getTo().getZ()
+                    || !e.getFrom().getWorld().equals(e.getTo().getWorld())) {
+                e.setTo(e.getFrom().setDirection(e.getTo().getDirection()));
+            }
+        }
     }
 }
