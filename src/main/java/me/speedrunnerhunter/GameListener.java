@@ -23,6 +23,36 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
+
+        // Надёжная обработка двух главных кнопок по предмету и слоту.
+        // Это не зависит от цветовых кодов/форматирования заголовка инвентаря.
+        if (e.getWhoClicked() instanceof Player menuPlayer
+                && e.getRawSlot() >= 0
+                && e.getRawSlot() < e.getView().getTopInventory().getSize()) {
+            ItemStack clicked = e.getCurrentItem();
+            if (clicked != null && clicked.hasItemMeta() && clicked.getItemMeta().hasDisplayName()) {
+                String buttonName = org.bukkit.ChatColor.stripColor(clicked.getItemMeta().getDisplayName());
+                if (buttonName != null && buttonName.equalsIgnoreCase("Модификаторы")) {
+                    e.setCancelled(true);
+                    if (!menuPlayer.hasPermission("svh.admin")) {
+                        menuPlayer.sendMessage("§cДля просмотра и изменения модификаторов нужна OP-права.");
+                    } else {
+                        openModifiers(menuPlayer);
+                    }
+                    return;
+                }
+                if (buttonName != null && buttonName.equalsIgnoreCase("Настройки матча")) {
+                    e.setCancelled(true);
+                    if (!menuPlayer.hasPermission("svh.admin")) {
+                        menuPlayer.sendMessage("§cДля просмотра и изменения настроек нужна OP-права.");
+                    } else {
+                        openSettings(menuPlayer);
+                    }
+                    return;
+                }
+            }
+        }
+
         // Редактор набора: первые 36 слотов — редактируемый инвентарь,
         // слот 40 — отдельная кнопка возврата к выбору наборов.
         if (title.equals("§5Набор: Спидраннер") || title.equals("§5Набор: Охотник")) {
