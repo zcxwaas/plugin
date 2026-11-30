@@ -368,11 +368,16 @@ public final class GameListener implements Listener {
         if (e.getEntity() instanceof Player p && game.isHunter(p.getUniqueId()) && game.isTracker(e.getItem().getItemStack())) e.setCancelled(true);
     }
     @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof Player victim)) return;
         Player attacker = null;
         if (e.getDamager() instanceof Player direct) attacker = direct;
         else if (e.getDamager() instanceof org.bukkit.entity.Projectile projectile
                 && projectile.getShooter() instanceof Player shooter) attacker = shooter;
+        if (game.getState() == GameManager.State.PAUSED && attacker != null
+                && game.isParticipant(attacker.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (!(e.getEntity() instanceof Player victim)) return;
         if (attacker != null) {
             game.recordHunterHit(attacker, victim);
             if (game.isParticipant(victim.getUniqueId()) && !game.isParticipant(attacker.getUniqueId())) e.setCancelled(true);
