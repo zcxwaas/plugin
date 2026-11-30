@@ -27,3 +27,4 @@ modifiers:
     hunter-credit-window-seconds: 60
     respawn-delay-seconds: 3
     keep-inventory: true
+    keep-experience: true
