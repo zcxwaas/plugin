@@ -15,13 +15,12 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     public GameCommand(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            if (sender instanceof Player player && player.hasPermission("svh.admin")) openMenu(player);
+            if (sender instanceof Player player) openMenu(player);
             else help(sender);
             return true;
         }
         if (args[0].equalsIgnoreCase("help")) { help(sender); return true; }
         if (args[0].equalsIgnoreCase("menu") && sender instanceof Player player) {
-            if (!player.hasPermission("svh.admin")) { player.sendMessage("§cНедостаточно прав."); return true; }
             openMenu(player); return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
