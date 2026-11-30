@@ -340,12 +340,11 @@ public final class GameManager {
             return false;
         }
         long window = Math.max(0, plugin.getConfig().getLong("modifiers.second-life.hunter-credit-window-seconds", 60)) * 1000L;
-        if (secondLifeUsed || (runnerLastHunterHitAt > 0 && System.currentTimeMillis() - runnerLastHunterHitAt <= window)) {
-            finish(false, "Охотник победил: вторая жизнь уже использована или охотник недавно нанёс урон.");
+        if (runnerLastHunterHitAt > 0 && System.currentTimeMillis() - runnerLastHunterHitAt <= window) {
+            finish(false, "Охотник победил: спидраннер погиб вскоре после последнего попадания охотника.");
             return false;
         }
-        secondLifeUsed = true;
-        broadcast("§aВторая жизнь активирована! Спидраннер возвращается в игру.");
+        broadcast("§aСпидраннер погиб не от недавнего удара охотника. Матч продолжается!");
         return true;
     }
     public void runnerRespawn(Player player) {
