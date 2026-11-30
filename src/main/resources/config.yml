@@ -3,3 +3,29 @@ compass-update-ticks: 10
 scoreboard-update-ticks: 20
 messages:
   prefix: '&8[&cSvH&8] &r'
+
+reconnect-timeout-seconds: 300
+goal-survive-seconds: 1800
+hunter-release-delay-seconds: 60
+
+modifiers:
+  blind-hunter:
+    enabled: false
+    duration-seconds: 60
+  free-path:
+    enabled: false
+    duration-seconds: 120
+  initial-boost:
+    enabled: false
+    speed-amplifier: 1
+    duration-seconds: 60
+  first-contact:
+    enabled: false
+    distance: 50
+    glow-seconds: 30
+  second-life:
+    enabled: false
+    hunter-credit-window-seconds: 60
+    respawn-delay-seconds: 3
+    keep-inventory: true
+    keep-experience: true

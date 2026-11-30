@@ -1,14 +1,15 @@
 name: SpeedrunnerVsHunter
-version: 1.0.0
+version: 2.0.0
 main: me.speedrunnerhunter.Main
 api-version: '1.21'
-author: OpenAI
-description: Classic 1v1 Speedrunner vs Hunter minigame
+author: created by awgust / auvss
+description: Мини-игра «Спидраннер против охотника» для двух игроков
 commands:
   svh:
-    description: Manage Speedrunner vs Hunter matches
+    description: Управление матчами «Спидраннер против охотника»
     usage: /svh help
+    aliases: [sv]
 permissions:
   svh.admin:
-    description: Allows managing matches
+    description: Позволяет управлять матчами
     default: op
