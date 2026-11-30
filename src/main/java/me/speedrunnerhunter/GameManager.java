@@ -251,7 +251,16 @@ public final class GameManager {
         meta.lore(List.of(Component.text("Всегда указывает на спидраннера", NamedTextColor.GRAY)));
         meta.getPersistentDataContainer().set(compassKey, PersistentDataType.BYTE, (byte) 1);
         compass.setItemMeta(meta);
-        if (!hasTracker(p)) p.getInventory().addItem(compass);
+        if (hasTracker(p)) return;
+        Map<Integer, ItemStack> overflow = p.getInventory().addItem(compass);
+        if (!overflow.isEmpty()) {
+            // Полный инвентарь: освобождаем один слот, не теряя предмет игрока.
+            ItemStack displaced = p.getInventory().getItem(8);
+            if (displaced != null && displaced.getType() != Material.AIR) {
+                p.getWorld().dropItemNaturally(p.getLocation(), displaced);
+            }
+            p.getInventory().setItem(8, overflow.values().iterator().next());
+        }
     }
     public void saveLoadout(Role role, ItemStack[] contents) {
         plugin.getConfig().set("loadouts." + role.name().toLowerCase(Locale.ROOT), Arrays.asList(contents));
