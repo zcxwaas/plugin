@@ -70,9 +70,11 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
     }
     private void openLoadout(Player p, GameManager.Role role) {
         String key = role.name().toLowerCase(Locale.ROOT);
-        Inventory inv = Bukkit.createInventory(null, 36, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+        Inventory inv = Bukkit.createInventory(null, 45, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
         List<?> saved = plugin.getConfig().getList("loadouts." + key);
         if (saved != null) for (int i = 0; i < Math.min(36, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+        ItemStack back = item(Material.ARROW, "§f§lНазад", "§7Вернуться к выбору стартовых наборов");
+        inv.setItem(40, back);
         p.openInventory(inv);
     }
     public void openMenu(Player p) {
