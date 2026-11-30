@@ -305,7 +305,6 @@ public final class GameListener implements Listener {
     @EventHandler public void onClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p) || !game.isHunter(p.getUniqueId())) return;
         ItemStack current = e.getCurrentItem(), cursor = e.getCursor();
-        if (e.getClick() == ClickType.DOUBLE_CLICK && game.hasTrackerPublic(p)) { e.setCancelled(true); return; }
         if (game.isTracker(current) && e.getClickedInventory() != null && e.getClickedInventory() != p.getInventory()) {
             e.setCancelled(true); return;
         }
