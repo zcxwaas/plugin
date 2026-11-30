@@ -313,6 +313,19 @@ public final class GameListener implements Listener {
             Bukkit.getScheduler().runTaskLater(plugin, () -> game.runnerRespawn(e.getPlayer()), 1L);
         } else game.hunterRespawn(e.getPlayer());
     }
+    @EventHandler public void onPausedDamage(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p && game.getState() == GameManager.State.PAUSED
+                && game.isParticipant(p.getUniqueId())) e.setCancelled(true);
+    }
+    @EventHandler public void onPausedInteract(PlayerInteractEvent e) {
+        if (game.getState() == GameManager.State.PAUSED && game.isParticipant(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+    @EventHandler public void onPausedBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        if (game.getState() == GameManager.State.PAUSED && game.isParticipant(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+    @EventHandler public void onPausedPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+        if (game.getState() == GameManager.State.PAUSED && game.isParticipant(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
     @EventHandler public void onTargetDeath(EntityDeathEvent e) {
         if (e.getEntity().getKiller() != null) game.targetKilled(e.getEntityType(), e.getEntity().getKiller());
     }
@@ -375,6 +388,7 @@ public final class GameListener implements Listener {
     @EventHandler public void onMove(PlayerMoveEvent e) {
         if (e.getTo() == null) return;
         if (game.getState() == GameManager.State.COUNTDOWN
+                || (game.getState() == GameManager.State.PAUSED && game.isParticipant(e.getPlayer().getUniqueId()))
                 || game.isHunterMovementLocked(e.getPlayer().getUniqueId())) {
             if (e.getFrom().getX() != e.getTo().getX()
                     || e.getFrom().getY() != e.getTo().getY()
