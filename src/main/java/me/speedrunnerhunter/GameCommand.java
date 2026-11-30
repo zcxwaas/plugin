@@ -89,10 +89,11 @@ public final class GameCommand implements CommandExecutor, TabCompleter {
         inv.setItem(20, item(Material.CHEST, "§dСтартовые наборы", "§7Настроить предметы обеих ролей"));
         inv.setItem(22, item(Material.ENCHANTED_BOOK, "§5§lМодификаторы", "§7Ровно пять дополнительных правил"));
         inv.setItem(24, item(Material.REPEATER, "§dНастройки матча", "§7Цель, фора и параметры"));
-        inv.setItem(28, item(Material.BOOK, "§dСтатистика", "§7Победы и поражения игроков"));
-        inv.setItem(30, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
-        inv.setItem(32, item(Material.COMPASS, "§dТекущая игра", "§7Состояние и назначенные роли"));
-        inv.setItem(34, item(Material.REDSTONE_BLOCK, "§cОстановить матч", "§7Завершить текущую игру"));
+        inv.setItem(28, item(Material.DRAGON_HEAD, "§dЦель матча", "§7Выбрать условие победы"));
+        inv.setItem(30, item(Material.BOOK, "§dСтатистика", "§7Победы и поражения игроков"));
+        inv.setItem(32, item(Material.IRON_SWORD, "§dРеванш", "§7Повторить последний матч"));
+        inv.setItem(34, item(Material.COMPASS, "§dТекущая игра", "§7Состояние и назначенные роли"));
+        inv.setItem(36, item(Material.REDSTONE_BLOCK, "§cОстановить матч", "§7Завершить текущую игру"));
         inv.setItem(40, item(Material.RESPAWN_ANCHOR, "§dТочка старта", "§7Сохранить место начала матча"));
         inv.setItem(42, item(Material.BARRIER, "§cЗакрыть", "§7Закрыть меню"));
         p.openInventory(inv);
