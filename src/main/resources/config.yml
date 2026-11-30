@@ -6,6 +6,7 @@ messages:
 
 reconnect-timeout-seconds: 300
 goal-survive-seconds: 1800
+hunter-release-delay-seconds: 60
 
 modifiers:
   blind-hunter:
