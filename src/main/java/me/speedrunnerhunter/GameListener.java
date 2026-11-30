@@ -16,6 +16,11 @@ public final class GameListener implements Listener {
     private final Map<UUID, List<UUID>> rolePlayerChoices = new HashMap<>();
     public GameListener(Main plugin, GameManager game) { this.plugin = plugin; this.game = game; }
 
+    private boolean menuIs(String title, String expected) {
+        String plain = org.bukkit.ChatColor.stripColor(title == null ? "" : title);
+        return plain != null && plain.contains(expected);
+    }
+
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
         // Редактор набора: первые 36 слотов — редактируемый инвентарь,
@@ -34,17 +39,17 @@ public final class GameListener implements Listener {
             }
             return;
         }
-        if (!title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча") && !title.equals("§5§lСтатистика") && !title.equals("§5§lО плагине") && !title.equals("§5§lТекущая игра") && !title.equals("§5§lВыбор роли") && !title.equals("§5§lВыбрать спидраннера") && !title.equals("§5§lВыбрать охотника")) return;
+        if (!menuIs(title, "Панель управления") && !menuIs(title, "Выбор цели") && !menuIs(title, "Выбор набора") && !menuIs(title, "Модификаторы") && !menuIs(title, "Настройки матча") && !menuIs(title, "Статистика") && !menuIs(title, "О плагине") && !menuIs(title, "Текущая игра") && !menuIs(title, "Выбор роли") && !menuIs(title, "Выбрать спидраннера") && !menuIs(title, "Выбрать охотника")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
         if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
-        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !p.hasPermission("svh.admin")
+        if (menuIs(title, "Панель управления") && !p.hasPermission("svh.admin")
                 && slot != 12 && slot != 22 && slot != 24 && slot != 42) {
             p.sendMessage("§cУправлять настройками матча может только администратор.");
             return;
         }
-        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления")) {
+        if (menuIs(title, "Панель управления")) {
             switch (slot) {
                 case 10 -> {
                     if (game.create(p)) {
@@ -75,7 +80,7 @@ public final class GameListener implements Listener {
                 case 42 -> p.closeInventory();
                 default -> { }
             }
-        } else if (title.equals("§5§lНастройки матча")) {
+        } else if (menuIs(title, "Настройки матча")) {
             if (slot == 22) { new GameCommand(plugin, game).openMenu(p); return; }
             if (!p.hasPermission("svh.admin")) {
                 p.sendMessage("§cИзменять настройки матча может только администратор.");
@@ -104,7 +109,7 @@ public final class GameListener implements Listener {
                 plugin.getConfig().set(path, value > max ? (path.equals("modifiers.first-contact.distance") ? 10 : path.equals("modifiers.second-life.respawn-delay-seconds") ? 0 : 15) : value);
                 plugin.saveConfig(); openSettings(p);
             }
-        } else if (title.equals("§5§lМодификаторы")) {
+        } else if (menuIs(title, "Модификаторы")) {
             if (slot == 22) {
                 new GameCommand(plugin, game).openMenu(p);
                 return;
@@ -131,7 +136,7 @@ public final class GameListener implements Listener {
                 plugin.saveConfig();
                 openModifiers(p);
             }
-        } else if (title.equals("§5Выбор набора")) {
+        } else if (menuIs(title, "Выбор набора")) {
             if (slot == 22) {
                 new GameCommand(plugin, game).openMenu(p);
                 return;
@@ -160,21 +165,21 @@ public final class GameListener implements Listener {
                 inv.setItem(40, menuItem(Material.ARROW, "§f§lНазад", "Вернуться к выбору стартовых наборов"));
                 p.openInventory(inv);
             }
-        } else if (title.equals("§5§lВыбор роли")) {
+        } else if (menuIs(title, "Выбор роли")) {
             if (slot == 10) openRolePlayers(p, GameManager.Role.RUNNER);
             else if (slot == 12) openRolePlayers(p, GameManager.Role.HUNTER);
             else if (slot == 22) new GameCommand(plugin, game).openMenu(p);
-        } else if (title.equals("§5§lВыбрать спидраннера") || title.equals("§5§lВыбрать охотника")) {
+        } else if (menuIs(title, "Выбрать спидраннера") || menuIs(title, "Выбрать охотника")) {
             if (slot == 53) { openRolePicker(p); return; }
             List<UUID> choices = rolePlayerChoices.getOrDefault(p.getUniqueId(), List.of());
             if (slot >= 0 && slot < choices.size()) {
                 Player target = Bukkit.getPlayer(choices.get(slot));
-                GameManager.Role role = title.equals("§5§lВыбрать спидраннера") ? GameManager.Role.RUNNER : GameManager.Role.HUNTER;
+                GameManager.Role role = menuIs(title, "Выбрать спидраннера") ? GameManager.Role.RUNNER : GameManager.Role.HUNTER;
                 if (target != null && game.assign(target, role)) p.sendMessage("§aРоль назначена игроку " + target.getName() + ".");
                 else p.sendMessage("§cНе удалось назначить роль. Игрок должен присоединиться к ожидающему матчу.");
                 openRolePicker(p);
             }
-        } else if (title.equals("§5§lСтатистика") || title.equals("§5§lО плагине") || title.equals("§5§lТекущая игра")) {
+        } else if (menuIs(title, "Статистика") || menuIs(title, "О плагине") || menuIs(title, "Текущая игра")) {
             if (slot == 22) new GameCommand(plugin, game).openMenu(p);
         } else {
             if (slot == 22) {
