@@ -71,7 +71,7 @@ public final class GameManager {
     public boolean create(Player creator) {
         if (state != State.IDLE) return false;
         state = State.WAITING; spawn = creator.getLocation().clone();
-        creator.sendMessage(msg("Матч создан. Установи точку через /svh setspawn, затем оба игрока вводят /svh join."));
+        creator.sendMessage(msg("Матч создан. Точку старта можно изменить через меню, затем назначь роли игрокам."));
         return true;
     }
     public boolean join(Player player) {
