@@ -18,57 +18,36 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
-        if (!title.equals("§5§lОхотник против спидраннера") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча") && !title.equals("§5§lСтатистика") && !title.equals("§5§lО плагине") && !title.equals("§5§lТекущая игра") && !title.equals("§5§lВыбор роли") && !title.equals("§5§lВыбрать спидраннера") && !title.equals("§5§lВыбрать охотника")) return;
+        if (!title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча") && !title.equals("§5§lСтатистика") && !title.equals("§5§lО плагине") && !title.equals("§5§lТекущая игра") && !title.equals("§5§lВыбор роли") && !title.equals("§5§lВыбрать спидраннера") && !title.equals("§5§lВыбрать охотника")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
         if (slot < 0 || slot >= e.getView().getTopInventory().getSize()) return;
-        if (title.equals("§5§lОхотник против спидраннера")) {
-            if (slot == 10) {
-                Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор цели");
-                inv.setItem(10, menuItem(Material.DRAGON_HEAD, "§dУбить Эндер-дракона", "dragon"));
-                inv.setItem(11, menuItem(Material.WITHER_SKELETON_SKULL, "§dУбить Иссушителя", "wither"));
-                inv.setItem(12, menuItem(Material.ELYTRA, "§dПолучить элитры", "elytra"));
-                inv.setItem(13, menuItem(Material.PRISMARINE_SHARD, "§dУбить Древнего стража", "guardian"));
-                inv.setItem(14, menuItem(Material.CLOCK, "§dВыжить " + (plugin.getConfig().getInt("goal-survive-seconds", 1800) / 60) + " мин.", "survive"));
-                inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
-                p.openInventory(inv);
-            } else if (slot == 11) {
-                openSettings(p);
-            } else if (slot == 12) {
-                Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
-                inv.setItem(11, menuItem(Material.IRON_SWORD, "§dРедактор набора спидраннера", "runner"));
-                inv.setItem(12, menuItem(plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
-                        "§dВыдача спидраннеру: " + (plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
-                inv.setItem(15, menuItem(Material.SHIELD, "§dРедактор набора охотника", "hunter"));
-                inv.setItem(14, menuItem(plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
-                        "§dВыдача охотнику: " + (plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
-                p.openInventory(inv);
-            } else if (slot == 14) {
-                openModifiers(p);
-            } else if (slot == 15) {
-                openAbout(p);
-            } else if (slot == 17) {
-                openStats(p);
-            } else if (slot == 24) {
-                p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
-            } else if (slot == 13) {
-                openMatchInfo(p);
-            } else if (slot == 18) {
-                p.sendMessage(game.join(p) ? "§aТы присоединился к матчу." : "§cСейчас нельзя присоединиться.");
-            } else if (slot == 19) {
-                p.sendMessage(game.create(p) ? "§aИгра создана." : "§cСначала заверши текущую игру.");
-            } else if (slot == 20) {
-                p.sendMessage(game.randomRoles() ? "§aРоли случайно назначены." : "§cНужно ровно два игрока в ожидании.");
-            } else if (slot == 21) {
-                p.sendMessage(game.start(p) ? "§aМатч запускается!" : "§cПроверь игроков, роли и точку старта.");
-            } else if (slot == 22) {
-                game.finish(false, "§cМатч остановлен администратором.");
-            } else if (slot == 23) {
-                game.setSpawn(p);
-            } else if (slot == 25) {
-                openRolePicker(p);
-            } else if (slot == 16) p.closeInventory();
+        if (title.equals("§0§l⚔ SvH §8/ §5Панель управления")) {
+            switch (slot) {
+                case 10 -> p.sendMessage(game.create(p) ? "§aИгра создана. Второй игрок может присоединиться через меню." : "§cСначала заверши текущую игру.");
+                case 12 -> p.sendMessage(game.join(p) ? "§aТы присоединился к матчу." : "§cСейчас нельзя присоединиться.");
+                case 14 -> openRolePicker(p);
+                case 16 -> p.sendMessage(game.start(p) ? "§aМатч запускается!" : "§cПроверь игроков, роли и точку старта.");
+                case 20 -> {
+                    Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
+                    inv.setItem(11, menuItem(Material.IRON_SWORD, "§dРедактор набора спидраннера", "runner"));
+                    inv.setItem(12, menuItem(plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE, "§dВыдача спидраннеру: " + (plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+                    inv.setItem(15, menuItem(Material.SHIELD, "§dРедактор набора охотника", "hunter"));
+                    inv.setItem(14, menuItem(plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE, "§dВыдача охотнику: " + (plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+                    inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "back"));
+                    p.openInventory(inv);
+                }
+                case 22 -> openModifiers(p);
+                case 24 -> openSettings(p);
+                case 28 -> openStats(p);
+                case 30 -> p.sendMessage(game.rematch(p) ? "§aРеванш начинается!" : "§cРеванш недоступен: оба прошлых игрока должны быть в сети.");
+                case 32 -> openMatchInfo(p);
+                case 34 -> game.finish(false, "§cМатч остановлен администратором.");
+                case 40 -> game.setSpawn(p);
+                case 42 -> p.closeInventory();
+                default -> { }
+            }
         } else if (title.equals("§5§lНастройки матча")) {
             if (slot == 22) { new GameCommand(plugin, game).openMenu(p); return; }
             if (game.getState() == GameManager.State.RUNNING || game.getState() == GameManager.State.PAUSED || game.getState() == GameManager.State.COUNTDOWN) {
