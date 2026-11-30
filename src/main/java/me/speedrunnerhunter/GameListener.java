@@ -18,6 +18,22 @@ public final class GameListener implements Listener {
 
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         String title = e.getView().getTitle();
+        // Редактор набора: первые 36 слотов — редактируемый инвентарь,
+        // слот 40 — отдельная кнопка возврата к выбору наборов.
+        if (title.equals("§5Набор: Спидраннер") || title.equals("§5Набор: Охотник")) {
+            if (!(e.getWhoClicked() instanceof Player editor)) return;
+            int raw = e.getRawSlot();
+            if (raw == 40) {
+                e.setCancelled(true);
+                openLoadoutSelection(editor);
+                return;
+            }
+            if (raw >= 36 && raw < e.getView().getTopInventory().getSize()) {
+                e.setCancelled(true);
+                return;
+            }
+            return;
+        }
         if (!title.equals("§0§l⚔ SvH §8/ §5Панель управления") && !title.equals("§5§lВыбор цели") && !title.equals("§5Выбор набора") && !title.equals("§5§lМодификаторы") && !title.equals("§5§lНастройки матча") && !title.equals("§5§lСтатистика") && !title.equals("§5§lО плагине") && !title.equals("§5§lТекущая игра") && !title.equals("§5§lВыбор роли") && !title.equals("§5§lВыбрать спидраннера") && !title.equals("§5§lВыбрать охотника")) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
@@ -125,9 +141,10 @@ public final class GameListener implements Listener {
             GameManager.Role role = slot == 11 ? GameManager.Role.RUNNER : slot == 15 ? GameManager.Role.HUNTER : null;
             if (role != null) {
                 String key = role.name().toLowerCase(java.util.Locale.ROOT);
-                Inventory inv = Bukkit.createInventory(null, 36, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
+                Inventory inv = Bukkit.createInventory(null, 45, "§5Набор: " + (role == GameManager.Role.RUNNER ? "Спидраннер" : "Охотник"));
                 java.util.List<?> saved = plugin.getConfig().getList("loadouts." + key);
                 if (saved != null) for (int i = 0; i < Math.min(36, saved.size()); i++) if (saved.get(i) instanceof ItemStack item) inv.setItem(i, item.clone());
+                inv.setItem(40, menuItem(Material.ARROW, "§f§lНазад", "Вернуться к выбору стартовых наборов"));
                 p.openInventory(inv);
             }
         } else if (title.equals("§5§lВыбор роли")) {
@@ -165,6 +182,17 @@ public final class GameListener implements Listener {
                 p.closeInventory();
             }
         }
+    }
+    private void openLoadoutSelection(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, "§5Выбор набора");
+        inv.setItem(11, menuItem(Material.IRON_SWORD, "§dРедактор набора спидраннера", "runner"));
+        inv.setItem(12, menuItem(plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                "§dВыдача спидраннеру: " + (plugin.getConfig().getBoolean("loadout-delivery.runner.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+        inv.setItem(14, menuItem(plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? Material.LIME_DYE : Material.GRAY_DYE,
+                "§dВыдача охотнику: " + (plugin.getConfig().getBoolean("loadout-delivery.hunter.enabled", true) ? "§aВКЛ" : "§cВЫКЛ"), "Нажми, чтобы переключить"));
+        inv.setItem(15, menuItem(Material.SHIELD, "§dРедактор набора охотника", "hunter"));
+        inv.setItem(22, menuItem(Material.ARROW, "§fНазад", "Вернуться в главное меню"));
+        p.openInventory(inv);
     }
     private void openRolePicker(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, "§5§lВыбор роли");
@@ -288,7 +316,8 @@ public final class GameListener implements Listener {
         String title = e.getView().getTitle();
         String role = title.equals("§5Набор: Спидраннер") ? "runner" : title.equals("§5Набор: Охотник") ? "hunter" : null;
         if (role == null) return;
-        plugin.getConfig().set("loadouts." + role, java.util.Arrays.asList(e.getInventory().getContents()));
+        ItemStack[] contents = e.getInventory().getContents();
+        plugin.getConfig().set("loadouts." + role, java.util.Arrays.asList(java.util.Arrays.copyOf(contents, 36)));
         plugin.saveConfig();
         e.getPlayer().sendMessage("§aСтартовый набор сохранён.");
     }
